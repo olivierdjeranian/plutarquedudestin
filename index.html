@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Ps.-Plutarque · Περὶ εἱμαρμένης</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;font-size:13px;background:#f8f7f6}
+textarea,input,select,button{font-family:inherit;font-size:inherit}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:#d6d3d1;border-radius:3px}
+.gr{font-family:Georgia,serif}
+@media print{#hdr,#tabs,#secnav{display:none!important}#main{height:auto!important;overflow:visible!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo}=React;
+
+function getAiHeaders(){
+  const headers={"Content-Type":"application/json"};
+  if(typeof window!=="undefined"&&window.storage){
+    return headers;
+  }
+  const k=localStorage.getItem("anthr_key")||"";
+  if(k){
+    headers["x-api-key"]=k;
+    headers["anthropic-version"]="2023-06-01";
+    headers["anthropic-dangerous-direct-browser-use"]="true";
+  }
+  return headers;
+}
+
+async function dbGet(k,d){
+  try{
+    if(window.storage){
+      const r=await window.storage.get(k);
+      if(!r||r.value===undefined)return d;
+      return JSON.parse(r.value);
+    } else {
+      const v=localStorage.getItem(k);
+      return v!==null?JSON.parse(v):d;
+    }
+  }catch(e){return d;}
+}
+async function dbSet(k,v){
+  try{
+    const s=JSON.stringify(v);
+    if(window.storage){await window.storage.set(k,s);}
+    else{localStorage.setItem(k,s);}
+  }catch(e){}
+}
+function wc(s){return s&&s.trim()?s.trim().split(/\s+/).length:0;}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+const C={A:"#b45309",AB:"#fffbeb",AD:"#fcd34d",BL:"#1d4ed8",BB:"#eff6ff",BD:"#bfdbfe",T:"#0f766e",TB:"#f0fdfa",TD:"#99f6e4",G:"#57534e",GB:"#f5f5f4",GD:"#e7e5e4",R:"#b91c1c",RB:"#fef2f2",RD:"#fca5a5",P:"#7c3aed",PB:"#faf5ff",PD:"#d8b4fe",DK:"#1c1917"};
+const ST={todo:{l:"À faire",bg:"#f5f5f4",tc:"#57534e",bc:"#d6d3d1"},progress:{l:"En cours",bg:"#fffbeb",tc:"#b45309",bc:"#fcd34d"},draft:{l:"Brouillon",bg:"#eff6ff",tc:"#1d4ed8",bc:"#93c5fd"},done:{l:"Terminé",bg:"#f0fdf4",tc:"#15803d",bc:"#86efac"}};
+const AI_TYPES=[{k:"complet",l:"Analyse complète (4 parties)"},{k:"textuel",l:"Notes textuelles uniquement"},{k:"doctrinal",l:"Commentaire doctrinal uniquement"},{k:"paralleles",l:"Textes parallèles uniquement"},{k:"biblio",l:"Notes bibliographiques uniquement"}];
+const INTRO_SECS=[
+  {id:"i1",label:"I. Attribution et authenticité",ph:"Ps.-Plutarque (non Plutarque) : consensus de Ziegler, Valgiglio, De Lacy & Einarson, Hani. Arguments : absence de citations poétiques, terminologie péripatéticienne. Auteur inconnu. École de Gaïus (IIᵉ s. ap. J.-C.) ?..."},
+  {id:"i2",label:"II. Source commune et corpus médio-platonicien",ph:"Gercke (1886) : source commune au Ps.-Plutarque, Alcinoos Didask. 26, Apulée De Plat. I.12, Calcidius In Tim. §§142–190, Némésius De nat. hom. 35–43..."},
+  {id:"i3",label:"III. Place dans le médio-platonisme",ph:"Époque : IIᵉ s. ap. J.-C. Contexte : réponse médio-platonicienne au déterminisme stoïcien de Chrysippe. Sources platoniciennes : Phèdre 248c, Timée 41d-42d, République X 617e-620d, Lois IV 904b-d..."},
+  {id:"i4",label:"IV. Structure du traité",ph:"11 sections (numérotation Valgiglio 1964 / Teubner 1929). Structure : Préambule → §§1-3 (définition) → §§4-5 (destin conditionnel) → §§6-8 (possible, contingent, eph' hêmin, fortune, synthèse) → §§9-10 (triple providence) → §11 (conclusion)..."},
+  {id:"i5",label:"V. Principes de traduction",ph:"Texte de base : Teubner (Paton-Pohlenz-Sieveking, 1929). Traductions de référence : Hani (1980), De Lacy & Einarson (1959), Valgiglio (1964). Traitement des lacunes (***), additions ⟨⟩, suppressions [], cruces †..."},
+];
+
+const PAR={s0:[],s1:[{src:"Alcinoos",ref:"Didask. 26.1",lang:"gr",txt:"Λέγεται δὲ εἱμαρμένη ἥ τε τοῦ ὅλου ψυχή… [Whittaker-Louis, CUF 1990, p. 59]",fr:"On appelle destin l'âme du tout…",note:"Parallèle pour la définition substance/activité du §1. Source commune (Gercke 1886)."},
+{src:"Némésius",ref:"De nat. hom. 35",lang:"gr",txt:"Εἱμαρμένης οὐσία μέν ἐστι ψυχὴ τοῦ παντός, ἐνέργεια δὲ κίνησις αἰώνιος… [Sharples-Van der Eijk 2008, p. 27]",fr:"La substance du destin est l'âme du Tout, son activité est un mouvement éternel.",note:"Parallèle EXACT pour la distinction οὐσία/ἐνέργεια du §1–2. Torrijos-Castrillejo (2025) §3."},
+{src:"Calcidius",ref:"In Tim. §143",lang:"la",txt:"Fatum autem est series et ordo causarum qua dispositum est omne quod fit… [Bakhouche 2011]",fr:"Le destin est la série et l'ordre des causes par lesquelles se développe tout ce qui se fait.",note:"Définition stoïcienne dans le cadre médio-platonicien. Sharples (1978), p. 244."}],
+s2:[{src:"Alcinoos",ref:"Didask. 26.1",lang:"gr",txt:"…τριχῇ διανεμηθεῖσα εἴς τε τὴν ἀπλανῆ μοῖραν καὶ εἰς τὴν πλανωμένην καὶ τρίτην τὴν περὶ γῆν [Whittaker-Louis 1990]",fr:"…divisée en trois parties : la partie fixe, la partie errante, et la partie terrestre.",note:"Parallèle structurel EXACT avec le §2 Ps.-Plut."},
+{src:"Apulée",ref:"De Platone I.12",lang:"la",txt:"Anima mundi est et his ipsa numeris constat… fatum… [Beaujeu, CUF 1973]",fr:"C'est l'âme du monde et le destin…",note:"Parallèle pour εἱμαρμένη = ψυχὴ τοῦ κόσμου. Source commune (Gercke 1886)."}],
+s3:[{src:"Calcidius",ref:"In Tim. §148–149",lang:"la",txt:"Quid autem sit fatum breviter dicam: est dispositio providentiae necessariis et ordinatis causis rerum gestarum… [Bakhouche 2011]",fr:"Le destin est la disposition de la providence par les causes nécessaires.",note:"Cf. l'éternel retour du §3 et la loi conditionnelle du §4."}],
+s4:[{src:"Alcinoos",ref:"Didask. 26.3",lang:"gr",txt:"ἔστι δ' ἡ εἱμαρμένη κατ' ὑπόθεσιν αἰτία· εἰ μέν τις τοῦτο ποιήσει, τόδε αὐτῷ συμβήσεται· εἰ δ' ἄλλο, ἄλλο. [Whittaker-Louis 1990, p. 61]",fr:"Le destin est une cause selon hypothèse : si quelqu'un fait ceci, cela lui arrivera ; s'il fait autre chose, autre chose.",note:"DÉFINITION LA PLUS CONCISE du destin conditionnel médio-platonicien. Parallèle EXACT §4. Opsomer (2014) p. 136."},
+{src:"Calcidius",ref:"In Tim. §149",lang:"la",txt:"Lex ergo fati haec est: Si quis hoc fecerit, hoc ei eveniet; si quis aliud, aliud. [Bakhouche 2011]",fr:"La loi du destin est : si quelqu'un a fait ceci, ceci lui arrivera ; s'il a fait autre chose, autre chose.",note:"Formulation latine de la loi conditionnelle. Den Boeft (1970) pp. 67–72."},
+{src:"Némésius",ref:"De nat. hom. 38",lang:"gr",txt:"εἱμαρμένη ἐξ ὑποθέσεως ἀναγκαία… [Sharples-Van der Eijk 2008]",fr:"Le destin est une nécessité hypothétique.",note:"Même structure hypothétique que §4 Ps.-Plut."},
+{src:"Alexandre",ref:"De Fato 13 (169–170)",lang:"gr",txt:"οὐ γὰρ ἔστιν εἱμαρμένον, ὅτι Λάιος ἔξει παῖδα, ἁπλῶς, ἀλλ' εἱμαρμένον ἐξ ὑποθέσεως, ὅτι εἰ μιγήσεται γυναικί, ἕξει παῖδα. [Thillet, CUF 1984]",fr:"Il n'est pas fatal que Laïos ait un enfant absolument, mais il est fatal sous condition.",note:"ADVERSAIRE. D'Jeranian (2025) pp. 45–48."}],
+s5:[{src:"Alcinoos",ref:"Didask. 26.4",lang:"gr",txt:"τὸ δ' αὐτεξούσιον ἡμῖν δεδόσθαι, τὸ δ' ἐφ' ἡμῖν εὐθύνην ἔχει… [Whittaker-Louis 1990, p. 61–62]",fr:"Le libre arbitre nous a été donné ; ce qui dépend de nous comporte une responsabilité.",note:"Parallèle direct pour τὸ ἐφ' ἡμῖν et la responsabilité morale du §6."},
+{src:"Calcidius",ref:"In Tim. §152–157",lang:"la",txt:"Est autem in nostris potestatibus positum quod liberum arbitrium nominamus… [Bakhouche 2011]",fr:"Ce qui est posé en notre pouvoir, c'est ce que nous appelons le libre arbitre.",note:"'liberum arbitrium' = traduction latine de τὸ ἐφ' ἡμῖν."}],
+s6:[{src:"Alcinoos",ref:"Didask. 26.6",lang:"gr",txt:"Τύχη δ' ἐστὶν αἰτία κατὰ συμβεβηκὸς τῶν ἕνεκά του ἐν τοῖς κατὰ προαίρεσιν… [Whittaker-Louis 1990, p. 62]",fr:"La fortune est une cause accidentelle des choses qui relèvent de la fin dans celles qui concernent le choix délibéré.",note:"Définition identique à celle du Ps.-Plutarque §7. Source commune (Gercke 1886)."}],
+s7:[{src:"Calcidius",ref:"In Tim. §158 (fin)",lang:"la",txt:"In summa igitur haec intra fati terminos sunt: necessaria, contingentia, in potestate nostra, fortuna, casus… [Bakhouche 2011]",fr:"En résumé, dans les limites du destin : les choses nécessaires, les contingentes, celles en notre pouvoir, la fortune, le hasard.",note:"Inventaire parallèle au §8. Source commune (Gercke 1886)."}],
+s8:[{src:"Alcinoos",ref:"Didask. 26.2",lang:"gr",txt:"Τῆς δὲ προνοίας τριττῆς οὔσης, ἡ μὲν πρώτη τοῦ πρώτου θεοῦ νόησίς τε καὶ βούλησίς ἐστιν… ἡ δὲ δευτέρα τῶν δευτέρων θεῶν… ἡ δὲ τρίτη τῶν δαιμόνων… [Whittaker-Louis 1990, p. 60]",fr:"La providence étant triple : premier dieu, seconds dieux célestes, démons.",note:"PARALLÈLE STRUCTUREL EXACT avec §9 Ps.-Plut. Source commune (Gercke 1886)."},
+{src:"Apulée",ref:"De Platone I.12",lang:"la",txt:"Tria igitur genera providentiae ponit: primum dei summi… secundum eorum deorum… tertium daemonum… [Beaujeu, CUF 1973]",fr:"Platon pose trois genres de providence : du dieu suprême, des dieux secondaires, des démons gardiens.",note:"Formulation latine. Sharples (1978) pp. 255–257."},
+{src:"Calcidius",ref:"In Tim. §176–179",lang:"la",txt:"Prima est providentia dei summi… Secunda providentia est deorum qui in caelo versantur… Tertia vero est illa quam sibi daemones vindicant… [Bakhouche 2011]",fr:"1ère providence = dieu suprême, 2ème = dieux célestes, 3ème = démons.",note:"Développement le plus long. Cite Tim. 41d–42d comme le Ps.-Plutarque en §10."},
+{src:"Némésius",ref:"De nat. hom. 43",lang:"gr",txt:"τριττὴν δέ φασιν εἶναι τὴν πρόνοιαν· πρώτην μέν τοῦ πρώτου θεοῦ… δευτέραν δὲ τῶν ἐν οὐρανῷ θεῶν… τρίτην δὲ τῶν δαιμόνων… [Sharples-Van der Eijk 2008, p. 167]",fr:"La providence est triple : premier dieu, dieux célestes, démons.",note:"Textuellement le plus proche. Torrijos-Castrillejo (2025) §§4–6."}],
+s9:[{src:"Alexandre",ref:"De Fato 10 (176–177)",lang:"gr",txt:"…οὐ δεῖ τῶν μελλόντων τἀληθὲς εἶναι ἢ ψεῦδος ἁπλῶς… [Thillet, CUF 1984]",fr:"Il n'est pas nécessaire que parmi les futurs ce soit simplement vrai ou faux.",note:"ADVERSAIRE DIRECT de l'argument sur la bivalence du §11. D'Jeranian (2025) pp. 65–72."},
+{src:"Alexandre",ref:"De Fato 13 (182)",lang:"gr",txt:"προηγούμεναι μὲν αἰτίαι εἰσὶν αἱ πρόσθεν γεγενημέναι… [Thillet, CUF 1984]",fr:"Les causes antécédentes sont celles qui se sont produites antérieurement.",note:"Sur προηγούμεναι αἰτίαι du §11. D'Jeranian (2025) pp. 55–60."}]};
+
+const SECS=[
+{id:"s0",ref:"568A–C",num:"Pré.",title:"Préambule — Lettre à Pison",
+gr:"Τὰ περὶ τῆς εἱμαρμένης δοκοῦνθ' ἡμῖν ὡς οἷόν τε σαφῶς\nκαὶ συντόμως πειράσομαι ἐπιστεῖλαί σοι, φίλτατε Πείσων,\nἐπειδὴ σὺ τοῦτ' ἠξίωσας οὐκ ἀγνοῶν ἣν ἔχω\nπρὸς τὸ γράφειν εὐλάβειαν.",
+fr:"Je vais tâcher, mon cher Pison, de te faire parvenir sous la forme la plus claire et la plus concise possible mon opinion sur le Destin. (Hani 1980)",
+app:[],refs:["Valgiglio 1964","Gercke 1886"]},
+{id:"s1",ref:"568C–E",num:"§1",title:"Les deux sens du destin : activité et substance",
+gr:"1. Πρῶτον τοίνυν ἴσθι, ὅτι εἱμαρμένη διχῶς καὶ λέγεται\nκαὶ νοεῖται· ἡ μὲν γάρ ἐστιν ἐνέργεια ἡ δ' οὐσία.\nπρῶτον μὲν οὖν ἐνέργειαν τύπῳ ὑπέγραψεν ὁ Πλάτων\nἔν τε τῷ Φαίδρῳ (248c) λέγων 'θεσμός τε Ἀδραστείας ὅδε,\nἥτις ἂν ⟨ψυχὴ⟩ θεῷ ξυνοπαδὸς γενομένη ...'\nἔν τε τῷ Τιμαίῳ (41e) 'νόμους'...\nἐν δὲ τῇ Πολιτείᾳ (617d) 'Ἀνάγκης θυγατρὸς κόρης\nΛαχέσεως λόγον' φησὶν εἶναι τὴν εἱμαρμένην.\nὡς μὲν ἐν Φαίδρῳ, λέγοιτ' ἂν ἡ εἱμαρμένη λόγος θεῖος\nἀπαράβατος δι' αἰτίαν ἀνεμπόδιστον, ὡς δ' ἐν τῷ Τιμαίῳ,\nνόμος ἀκόλουθος τῇ τοῦ παντὸς φύσει, καθ' ὃν\nδιεξάγεται τὰ γινόμενα *** τοῦτο γὰρ ἡ Λάχεσις ἐργάζεται.",
+fr:"Pour commencer, tu dois savoir que le mot « destin » s'utilise en deux sens différents : le destin est une activité et il est une substance. Dans le Phèdre : une règle divine ; dans le Timée : une loi conforme à la nature universelle *** car c'est là ce que fait Lachésis. (Hani 1980)",
+app:[{w:"⟨ψυχὴ⟩",t:"add",n:"add. ex Plat. Phaedr. 248c — absent Ω"},{w:"***",t:"lac",n:"Lacune après γινόμενα (Drexler). Texte interrompu."}],
+refs:["Gercke 1886","Opsomer 2014","Sharples 1978 (CQ)"]},
+{id:"s2",ref:"568E–F",num:"§2",title:"Le destin comme substance : l'âme du monde tripartite",
+gr:"(2.) ἡ ⟨δὲ⟩ κατ' οὐσίαν ἔοικεν εἶναι σύμπασ' ἡ τοῦ κόσμου\nψυχὴ τριχῇ διανεμηθεῖσα, εἴς τε τὴν ἀπλανῆ μοῖραν\nκαὶ εἰς τὴν πλανᾶσθαι νομιζομένην καὶ τρίτην [εἰς]\nτὴν ὑπουράνιον τὴν περὶ γῆν ὑπάρχουσαν·\nὧν ἡ μὲν ἀνωτάτω Κλωθὼ προσαγορεύεται,\nἡ δὲ μετ' αὐτὴν Ἄτροπος, ἡ κατωτάτω δ' αὖ Λάχεσις,\nδεχομένη μὲν τὰς οὐρανίας τῶν ἀδελφῶν ἐνεργείας,\nσυμπλέκουσα δὲ καὶ διαδιδοῦσα ταύτας εἰς τὰ\nὑπ' αὐτῇ τεταγμένα τὰ ἐπίγεια.",
+fr:"D'autre part, considéré comme substance, le Destin semble bien être l'âme du monde tout entière, divisée en trois parties : la partie fixe, la partie errante, et la partie sublunaire. La plus élevée = Clotho, la suivante = Atropos, la plus basse = Lachésis. (Hani 1980)",
+app:[{w:"⟨δὲ⟩",t:"add",n:"δέ add. Turn. — absent Ω."},{w:"[εἰς]",t:"del",n:"εἰς del. Duebn."}],
+refs:["Gercke 1886","Torrijos-Castrillejo 2025"]},
+{id:"s3",ref:"569A–C",num:"§3",title:"Qualité du destin : éternel retour et cercle cosmique",
+gr:"3. ἀπείρων γὰρ ἐξ ἀπείρου καὶ εἰς ἄπειρον ⟨ὄντων⟩\nτῶν γινομένων τὰ πάντα περιβαλοῦσ' ἐν κύκλῳ\nἡ εἱμαρμένη οὐκ ἄπειρος ἀλλὰ πεπερασμένη ἐστίν.\n'ὅταν τῶν ὀκτὼ περιόδων' ὡς φησιν ὁ Τίμαιος (89d)\n'τὰ πρὸς ἄλληλα συμπερανθέντα τάχη σχῇ κεφαλήν'\n†πάλιν τοίνυν ἐπειδὰν ἡ αὐτὴ ἀφίκηται αἰτία,\nτὰ αὐτὰ καὶ ὡσαύτως οἱ αὐτοὶ γενόμενοι πράξομεν.†\nφανερὸν τοίνυν ἤδη, τὴν εἱμαρμένην ἄπειρον τρόπον τινὰ\nοὖσαν μὴ ἄπειρον εἶναι, καὶ ὅτι κύκλος τίς ἐστι.",
+fr:"Les choses sont en nombre infini, mais toutes renfermées dans le Destin comme dans un cercle ; le Destin est fini. Comme dit le Timée (89d)... †texte corrompu† Il est évident que le Destin est une sorte de cercle. (Hani 1980)",
+app:[{w:"⟨ὄντων⟩",t:"add",n:"add. Wy."},{w:"†",t:"crux",n:"Crux desperationis. Wy. : 'rursus tamen'. Texte profondément corrompu."}],
+refs:["D'Jeranian 2026","Gercke 1886"]},
+{id:"s4",ref:"569C–570B",num:"§4",title:"Qualité propre du destin : loi conditionnelle",
+gr:"4. ἔστι τοίνυν, ὡς ἂν τις εἰκάσαι, οἷος ὁ πολιτικὸς νόμος,\n⟨ὅς⟩ πρῶτον μὲν τὰ πλεῖστα, εἰ καὶ μὴ πάντα,\nἐξ ὑποθέσεως προστάττει, ἔπειτα μὴν καθόλου\nτὰ πόλει προσήκοντα εἰς δύναμιν περιλαμβάνει.\n| 'πάντα καθ' εἱμαρμένην.'\nεἰ μὲν οὖν τὸ ἐν τῇ εἱμαρμένῃ πάντα περιέχεσθαι δηλοῖ,\nἀληθές· εἰ δ', ὅπερ καὶ μᾶλλον ἐμφαίνει,\nτὸ καθ' εἱμαρμένην οὐχ ἅπαντα σημαίνει,\nοὐ πάντα ῥητέον καθ' εἱμαρμένην.\nὥστε πάντα μὲν τὰ γινόμεν' ἡ εἱμαρμένη περιλαμβάνει,\nπολλὰ δὲ τῶν ἐν αὐτῇ οὐκ ὀρθὸν λέγειν καθ' εἱμαρμένην.",
+fr:"Il offre de l'analogie avec la loi civile, qui subordonne ses prescriptions à une condition. « Tout arrive selon le Destin. » Si cela signifie que tout est contenu dans le Destin, c'est vrai ; si cela signifie que tout est selon le Destin, ce n'est pas juste. (Hani 1980)",
+app:[{w:"⟨ὅς⟩",t:"add",n:"add. Wy."}],
+refs:["Opsomer 2014","D'Jeranian 2024","D'Jeranian 2026"]},
+{id:"s5",ref:"570B–571E",num:"§§5–6",title:"Possible, contingent, τὸ ἐφ' ἡμῖν",
+gr:"6. πέφυκε δὲ τὸ δυνατὸν ὡς γένος προϋφεστάναι τοῦ\nἐνδεχομένου, τὸ ⟨δ'⟩ ἐνδεχόμενον ὡς ὕλη τῶν ἐφ' ἡμῖν\nπροϋποκεῖσθαι, τὸ δ' ἐφ' ἡμῖν ὡς κύριον χρῆσθαι τῷ\nἐνδεχομένῳ· ἡ δὲ τύχη παρεμπίπτει τῷ ἐφ' ἡμῖν.\n'θεσμός τε Ἀδραστείας ὅδε· ἥτις ἂν ψυχὴ συνοπαδὸς\nγενομένη κατίδῃ τι τῶν ἀληθῶν, μέχρι τῆς ἑτέρας\nπεριόδου εἶναι ἀπήμονα·\nκἂν ἀεὶ δύνηται τοῦτο ποιεῖν, ⟨ἀεὶ⟩ ἀβλαβῆ εἶναι·'\n(Plat. Phaedr. 248c).",
+fr:"Le possible, comme genre, préexiste au contingent ; le contingent, comme matière, préexiste aux choses qui sont en notre pouvoir ; ce qui est en notre pouvoir use en maître du contingent. « Voici l'ordonnance d'Adrastée... » (Hani 1980)",
+app:[{w:"⟨δ'⟩",t:"add",n:"add. Ald.²"},{w:"⟨ἀεὶ⟩",t:"add",n:"add. Ald.² ex Plat."}],
+refs:["D'Jeranian 2023","Bobzien 1998","D'Jeranian 2025"]},
+{id:"s6",ref:"571E–572D",num:"§7",title:"Fortune et hasard (τύχη & αὐτόματον)",
+gr:"7. αἴτιον μὲν δή τι ἡ τύχη. τῶν δ' αἰτίων τὰ μὲν καθ' αὐτά,\nτὰ δὲ κατὰ συμβεβηκός.\nτὸ μέντοι κατὰ συμβεβηκός, ὅταν μὴ μόνον\nἐν τοῖς ἕνεκά του γίγνηται, ἀλλὰ καὶ ἐν οἷς ἡ προαίρεσις,\nτότε δὴ καὶ [τὸ] ἀπὸ τύχης προσαγορεύεται.\nκατὰ δὲ τοὺς ἀπὸ Πλάτωνος ἡ τύχη,\nαἰτία κατὰ συμβεβηκὸς τῶν ἕνεκά του\nἐν τοῖς κατὰ προαίρεσιν.",
+fr:"La Fortune est une cause accidentelle. Quand l'élément accidentel survient dans les choses qui dépendent de notre choix, on l'appelle fortuit. Selon les Platoniciens : la Fortune est une cause accidentelle des choses qui concernent notre choix. (Hani 1980)",
+app:[],refs:["Gercke 1886","Sharples 1978 (CQ)"]},
+{id:"s7",ref:"572D–573A",num:"§8",title:"Synthèse : ἐντὸς τῆς εἱμαρμένης",
+gr:"8. Καὶ τὰ μὲν ἐντὸς τῆς εἱμαρμένης τοιαῦτα,\nτό τ' ἐνδεχόμενον καὶ ⟨τὸ⟩ δυνατόν,\nἥ τε προαίρεσις καὶ τὸ ἐφ' ἡμῖν,\nἥ τε τύχη καὶ τὸ αὐτόματον,\nτά τε παρακείμεν' αὐτοῖς ὧν καὶ τὸ τάχα καὶ τὸ ἴσως·\nἃ δὴ πάντα περιέχει μὲν ἡ εἱμαρμένη,\nοὐδὲν δ' αὐτῶν ἐστι καθ' εἱμαρμένην.",
+fr:"Tels sont les éléments inclus dans le Destin : le contingent et le possible, la faculté de choisir et ce qui est en notre pouvoir, la Fortune et le hasard, ainsi que « probablement » et « peut-être ». Tout cela est contenu dans le Destin, mais sans que rien de tout cela soit fait selon le Destin. (Hani 1980)",
+app:[{w:"⟨τὸ⟩",t:"add",n:"add. Po."}],refs:["Opsomer 2014"]},
+{id:"s8",ref:"573A–574A",num:"§§9–10",title:"La triple Providence et Platon",
+gr:"9. Ἔστιν οὖν πρόνοια ἡ μὲν ἀνωτάτω καὶ πρώτη\nτοῦ πρώτου θεοῦ νόησις εἴτε καὶ βούλησις οὖσα εὐεργέτις\nἁπάντων, ἡ δὲ δευτέρα δευτέρων θεῶν τῶν κατ' οὐρανὸν\nἰόντων, τρίτη δ' ἂν εἰκότως ῥηθείη πρόνοιά τε καὶ\nπρομήθεια τῶν ὅσοι περὶ γῆν δαίμονες τεταγμένοι\nτῶν ἀνθρωπίνων πράξεων φύλακές τε καὶ ἐπίσκοποί εἰσι.\nκαὶ ἡ μὲν εἱμαρμένη πάντως κατὰ πρόνοιαν,\nἡ δὲ πρόνοια οὐδαμῶς καθ' εἱμαρμένην.",
+fr:"La première et suprême Providence est l'intelligence ou la volonté du premier Dieu, bienfaitrice universelle. La seconde est celle des seconds dieux célestes. On peut appeler troisième providence la prévoyance propre des démons. Le Destin est toujours selon la Providence, mais non vice-versa. (Hani 1980)",
+app:[],refs:["Gercke 1886","Opsomer 2014","Torrijos-Castrillejo 2025"]},
+{id:"s9",ref:"574A–574F",num:"§11",title:"Conclusion : les deux arguments",
+gr:"11. Ὁ ⟨μὲν⟩ οὖν ἡμέτερος λόγος ἐπὶ κεφαλαίων εἰπεῖν\nτοιοῦτός τις ἂν εἴη, ὁ δὲ τούτων ἐναντίος οὐ μόνον ἐν\nεἱμαρμένῃ ἀλλὰ καὶ καθ' εἱμαρμένην πάντα τίθεται.\nκατὰ μὲν οὖν τόνδε τὸν λόγον τὸ ἐνδεχόμενον ⟨πρῶτον⟩\nεἴρηται καὶ τό γ' ἐφ' ἡμῖν δεύτερον καὶ τρίτον\nἥ τε τύχη καὶ τὸ αὐτόματον·\nἀργοὶ δὲ καὶ θερίζοντες λόγοι καὶ ὁ παρὰ τὴν εἱμαρμένην\nσοφίσμαθ' ὡς ἀληθῶς τυγχάνει ὄντα.\nκατὰ δὲ τὸν ἐναντίον πρῶτον ⟨ἂν⟩ εἶναι δόξειε τὸ μηδὲν\nἀναιτίως γίγνεσθαι ἀλλὰ κατὰ προηγουμένας αἰτίας.\nτούτων γε μὴν ἐπὶ τοσοῦτον ἐμνήσθημεν, ἵνα ὡς ἐπὶ\nβραχὺ τὰ τῆς εἱμαρμένης ⟨κεφάλαια δηλωθείη⟩.",
+fr:"Voilà, en résumé, ma théorie. La théorie adverse prétend que tout est non seulement dans le Destin mais encore selon le Destin. D'après notre théorie : (1) le contingent ; (2) ce qui est en notre pouvoir ; (3) la Fortune, le hasard ; (4) la louange et le blâme ; (5) les prières. L'argument paresseux, des moissonneurs et celui contre le Destin ne sont que des sophismes. D'après la théorie adverse : causes antécédentes, sympathie cosmique, divination, axiome de bivalence. (Hani 1980)",
+app:[{w:"⟨μὲν⟩",t:"add",n:"add. Steph."},{w:"⟨πρῶτον⟩",t:"add",n:"add. Drexler."},{w:"⟨ἂν⟩",t:"add",n:"add. Bern."},{w:"⟨κεφάλαια δηλωθείη⟩",t:"add",n:"add. Bern. — lacune comblée."}],
+refs:["D'Jeranian 2024","D'Jeranian 2026","Bobzien 1998","Opsomer 2014"]},
+];
+
+const GT=[
+{id:"g01",gk:"εἱμαρμένη",tr:"heimarménê",opts:["destin","destinée","fatalité"],ctx:"passim §§1–11",note:"Hani et D'Jeranian 2026 : 'destin'. Cohérence avec vos deux monographies."},
+{id:"g02",gk:"τὸ ἐφ' ἡμῖν",tr:"to eph' hêmin",opts:["ce qui dépend de nous","ce qui est en notre pouvoir"],ctx:"§§5–6, 8, 9, 11",note:"D'Jeranian 2023 (Épictète) : 'ce qui dépend de nous'. Cohérence avec Vrin 2023."},
+{id:"g03",gk:"ἐνδεχόμενον",tr:"endechómenon",opts:["contingent","ce qui peut être autrement"],ctx:"§§5–6, 8, 11",note:"Hani : 'contingent'. À distinguer de δυνατόν."},
+{id:"g04",gk:"δυνατόν",tr:"dynatón",opts:["possible","ce qui est en puissance"],ctx:"§§5–6, 8",note:"Genre préexistant à l'ἐνδεχόμενον."},
+{id:"g05",gk:"πρόνοια",tr:"prónoia",opts:["Providence","providence","prévoyance"],ctx:"§§8–10",note:"Hani : 'Providence' (maj.) pour la 1ère providence."},
+{id:"g06",gk:"ἐξ ὑποθέσεως",tr:"ex hypotheseôs",opts:["conditionnel","hypothétique","sous condition"],ctx:"§§4–5",note:"Opsomer (2014) : 'conditional'. Terme technique central du §4."},
+{id:"g07",gk:"τύχη",tr:"tychê",opts:["Fortune","fortune","hasard"],ctx:"§§5–7, 8, 11",note:"Hani : 'Fortune' (maj.). Distinct de l'αὐτόματον."},
+{id:"g08",gk:"αὐτόματον",tr:"autómaton",opts:["hasard","spontané","fortuit"],ctx:"§§7, 8, 11",note:"Hani : 'hasard'. Plus large que τύχη."},
+{id:"g09",gk:"ἀργὸς λόγος",tr:"argós logos",opts:["argument paresseux","raisonnement oiseux"],ctx:"§11",note:"D'Jeranian 2024 : 'argument paresseux'."},
+{id:"g10",gk:"θερίζων λόγος",tr:"therízôn logos",opts:["argument faucheur","argument des moissonneurs"],ctx:"§11",note:"D'Jeranian 2024 : 'argument faucheur'."},
+{id:"g11",gk:"ἐν εἱμ./καθ' εἱμ.",tr:"en/kath' heimarménên",opts:["dans le destin / selon le destin"],ctx:"§§4, 11 — DISTINCTION CENTRALE",note:"Hani : 'dans le Destin' vs 'selon le Destin'. Distinction à rendre visiblement."},
+{id:"g12",gk:"νόμος",tr:"nómos",opts:["loi","règle","norme"],ctx:"§§1, 3, 4, 5",note:"Terme clé de l'analogie avec la loi civile (§4)."},
+{id:"g13",gk:"θεσμός",tr:"thesmós",opts:["ordonnance","règle solennelle"],ctx:"§§1, 5",note:"Plus solennel que νόμος. Citation Phèdre 248c."},
+{id:"g14",gk:"οὐσία",tr:"ousía",opts:["substance","essence","être"],ctx:"§§1–2",note:"En §2, l'οὐσία du destin = âme du monde."},
+{id:"g15",gk:"ἐνέργεια",tr:"enérgeia",opts:["activité","acte","opération"],ctx:"§§1, 2, 3",note:"Opposition ἐνέργεια/οὐσία en §1 = activité/substance."},
+{id:"g16",gk:"προηγουμένας αἰτίας",tr:"proêgoumenas aitías",opts:["causes antécédentes","causes initiales","causes préalables"],ctx:"§11",note:"Terme stoïcien. Sharples : 'antecedent causes'."},
+{id:"g17",gk:"συμπάθεια",tr:"sympatheia",opts:["sympathie cosmique","consonance universelle","sympathie"],ctx:"§11",note:"D'Jeranian 2026 : 'sympathie cosmique'."},
+{id:"g18",gk:"ἀξίωμα",tr:"axíôma",opts:["proposition","axiome","assertion"],ctx:"§11",note:"Terme logique stoïcien. Hani : 'proposition'."},
+{id:"g19",gk:"ψυχὴ τοῦ παντός",tr:"psychê tou pantos",opts:["âme du monde","âme du Tout","âme universelle"],ctx:"§2",note:"'Âme du monde' = terme canonique en français."},
+{id:"g20",gk:"καθόλου/καθ' ἕκ.",tr:"kathólou/kath' hékasta",opts:["en général / en particulier","de façon universelle / de façon individuelle"],ctx:"§§4, 5",note:"Paire aristotélicienne."},
+];
+
+const BIB=[
+{s:"E. Auteur",ref:"DJeranian 2023",full:"D'Jeranian, O., L'apprentissage de la responsabilite. Epictete, Vrin (Textes et Commentaires), 2023.",note:"Base pour le concept de to eph' hemin dans les sections 5-6 du Ps.-Plut.",url:null,pdfUrl:null,secs:["s5","s6"],prio:"A"},
+{s:"E. Auteur",ref:"DJeranian 2026",full:"D'Jeranian, O., Tout arrive par le destin. Etude sur le fatalisme stoicien, Belles Lettres (Anagoge), 2026.",note:"Terminus a quo direct pour les sections 4 et 11 (argument paresseux, faucheur, confatalite).",url:null,pdfUrl:null,secs:["s4","s9"],prio:"A"},
+{s:"E. Auteur",ref:"DJeranian 2024",full:"D'Jeranian, O., Chrysippe, l'inevitabilite du destin et la confatalite, Philosophie antique 24 (2024).",note:"Base du commentaire de la section 11.",url:null,pdfUrl:null,secs:["s9"],prio:"A"},
+{s:"E. Auteur",ref:"DJeranian 2025",full:"D'Jeranian, O., Alexandre d'Aphrodise et la conception stoicienne du possible, RPA 43.1 (2025).",note:"Fondement du comparatif Alexandre / Ps.-Plutarque sections 4-6 et 11.",url:null,pdfUrl:null,secs:["s4","s5","s9"],prio:"A"},
+{s:"A. Editions",ref:"Teubner 1929 (Paton)",full:"Plutarchi Moralia, vol. III, ed. W.R. Paton, Leipzig, Teubner, 1929.",note:"Edition critique de reference (Teubner). Texte grec de base.",url:"https://archive.org",pdfUrl:null,secs:["s0","s1","s2","s3","s4","s5","s6","s7","s8","s9"],prio:"A"},
+{s:"A. Editions",ref:"Hani 1980 (CUF)",full:"Hani, J., Plutarque, Oeuvres morales, t. VIII, Belles Lettres (CUF), 1980.",note:"Seule traduction francaise. Ce projet la remplace.",url:null,pdfUrl:null,secs:["s0","s1","s2","s3","s4","s5","s6","s7","s8","s9"],prio:"A"},
+{s:"A. Editions",ref:"Valgiglio 1964",full:"Valgiglio, E., Ps.-Plutarco De Fato, Roma, 1964.",note:"SEUL commentaire complet du texte. En italien. Philologiquement indispensable.",url:"https://archive.org",pdfUrl:null,secs:["s0","s1","s2","s3","s4","s5","s6","s7","s8","s9"],prio:"A"},
+{s:"A. Editions",ref:"Valgiglio 1993 (Corpus)",full:"Valgiglio, E. (ed. et trad.), Ps.-Plutarque De Fato, Corpus Plutarchi Moralium 23, Napoli, d'Auria, 1993.",note:"Reedition avec texte grec revu. Distinct de la monographie de 1964.",url:null,pdfUrl:null,secs:["s0","s1","s2","s3","s4","s5","s6","s7","s8","s9"],prio:"A"},
+{s:"A. Editions",ref:"De Lacy & Einarson 1959 (Loeb)",full:"De Lacy, P.H. et Einarson, B. (trad.), Plutarch, Moralia, vol. VII, Loeb Classical Library, Harvard UP, 1959, pp. 301-369.",note:"Traduction anglaise de reference. Introduction pp. 301-310.",url:"https://archive.org",pdfUrl:null,secs:["s0","s1","s2","s3","s4","s5","s6","s7","s8","s9"],prio:"A"},
+{s:"A. Editions",ref:"Babbitt 1928 (Loeb Moralia 2)",full:"Babbitt, F.C. (trad.), Plutarch's Moralia, vol. 2, Loeb Classical Library, Harvard UP, 1928.",note:"Moralia vol. 2 (sans le De Fato). Reference pour le contexte plutarcheen.",url:"https://archive.org/details/l222plutarchsmor02plutuoft",pdfUrl:"https://archive.org/download/l222plutarchsmor02plutuoft/l222plutarchsmor02plutuoft.pdf",secs:["s0"],prio:"C"},
+{s:"A. Editions",ref:"Babbitt 1936 (Loeb Moralia 5)",full:"Babbitt, F.C. (trad.), Plutarch's Moralia, vol. 5, Loeb Classical Library, Harvard UP, 1936.",note:"Moralia vol. 5. Reference pour le corpus plutarcheen.",url:"https://archive.org/details/plutarchsmoralia05plutuoft",pdfUrl:"https://archive.org/download/plutarchsmoralia05plutuoft/plutarchsmoralia05plutuoft.pdf",secs:["s0"],prio:"C"},
+{s:"A. Editions",ref:"Fowler 1936 (Loeb Moralia 10)",full:"Fowler, H.N. (trad.), Plutarch's Moralia, vol. 10, Loeb Classical Library, Harvard UP, 1936.",note:"Moralia vol. 10. Reference pour les traites moraux de Plutarque.",url:"https://archive.org/details/plutarchsmoralia10plutuoft",pdfUrl:"https://archive.org/download/plutarchsmoralia10plutuoft/plutarchsmoralia10plutuoft.pdf",secs:["s0"],prio:"C"},
+{s:"A. Editions",ref:"Sandbach 1961 (Loeb Moralia 9)",full:"Sandbach, F.H. (trad.), Plutarch's Moralia, vol. 9, Loeb Classical Library, Harvard UP, 1961.",note:"Moralia vol. 9.",url:"https://archive.org/details/plutarchsmoralia09plutuoft",pdfUrl:"https://archive.org/download/plutarchsmoralia09plutuoft/plutarchsmoralia09plutuoft.pdf",secs:["s0"],prio:"C"},
+{s:"A. Editions",ref:"Perrin 1914 (Loeb Lives 1)",full:"Perrin, B. (trad.), Plutarch's Lives, vol. 1, Loeb Classical Library, Harvard UP, 1914.",note:"Vies de Plutarque. Contexte biographique.",url:"https://archive.org/details/plutarchslives01plut",pdfUrl:"https://archive.org/download/plutarchslives01plut/plutarchslives01plut.pdf",secs:["s0"],prio:"C"},
+{s:"A. Editions",ref:"Basore 1928 (Loeb Seneca)",full:"Basore, J.W. (trad.), Seneca, Moral Essays, vol. 1, Loeb Classical Library, Harvard UP, 1928.",note:"Essais moraux de Seneque. Reference pour le stoicisme imperial.",url:"https://archive.org/details/l214seneca01sene",pdfUrl:"https://archive.org/download/l214seneca01sene/l214seneca01sene.pdf",secs:["s4","s9"],prio:"C"},
+{s:"A. Editions",ref:"Bury 1926 (Loeb Plato Laws)",full:"Bury, R.G. (trad.), Plato, Laws, Books 7-12, Loeb Classical Library, Harvard UP, 1926.",note:"Lois de Platon (livres 7-12). Cf. Lois IV 904b-d = source de la triple providence.",url:"https://archive.org/details/platowithenglist07platuoft",pdfUrl:"https://archive.org/download/platowithenglist07platuoft/platowithenglist07platuoft.pdf",secs:["s8"],prio:"B"},
+{s:"A. Editions",ref:"Dillon 1993 (Alcinoos trad.)",full:"Dillon, J. (trad.), Alcinous, The Handbook of Platonism, Oxford, Clarendon, 1993.",note:"Traduction anglaise du Didaskalikos avec commentaire. Complement a Whittaker & Louis 1990.",url:"https://philpapers.org/rec/DILATH-2",pdfUrl:null,secs:["s1","s2","s4"],prio:"B"},
+{s:"A. Editions",ref:"Whittaker & Louis 1990 (CUF)",full:"Whittaker, J. & Louis, P. (ed. et trad.), Alcinoos, Enseignement des doctrines de Platon (Didaskalikos), Belles Lettres (CUF), 1990.",note:"Edition de reference. Ch. 26 (pp. 56-64) = parallele EXACT pour les sections 1-2, 4, 5-6, 8.",url:null,pdfUrl:null,secs:["s1","s2","s4","s5","s7"],prio:"A"},
+{s:"A. Editions",ref:"Perseus (grec en ligne)",full:"Perseus Digital Library, Ps.-Plutarch, De Fato 568A-574F.",note:"Texte grec avec morphologie.",url:"https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0311",pdfUrl:null,secs:["s0","s1","s2","s3","s4","s5","s6","s7","s8","s9"],prio:"B"},
+{s:"B. Sur le texte",ref:"Gercke 1886",full:"Gercke, A., Eine platonische Quelle des Neuplatonismus, Rheinisches Museum 41 (1886), pp. 266-291.",note:"ARTICLE FONDATEUR. Identifie la source commune au Ps.-Plut., Alcinoos, Apulee, Calcidius et Nemesius.",url:null,pdfUrl:null,secs:["s1","s2","s3","s4","s5","s6","s7","s8"],prio:"A"},
+{s:"B. Sur le texte",ref:"Opsomer 2014",full:"Opsomer, J., The Middle Platonic Doctrine of Conditional Fate, in Fate, Providence and Moral Responsibility in Ancient, Medieval and Early Modern Thought, Leuven UP, 2014, pp. 131-154.",note:"PRIORITE ABSOLUE. Contribution la plus recente et la plus precise. Correc. de Boys-Stones 2007 sur le destin conditionnel.",url:null,pdfUrl:null,secs:["s4","s5","s8","s9"],prio:"A"},
+{s:"B. Sur le texte",ref:"Algra 2014",full:"Algra, K., Plutarch and the Stoic Theory of Providence, in Fate, Providence and Moral Responsibility in Ancient, Medieval and Early Modern Thought, Leuven UP, 2014, pp. 117-136.",note:"Rapport entre Plutarque et la theorie stoicienne de la providence. Contexte direct pour les sections 8-10.",url:"https://muse.jhu.edu/book/34664",pdfUrl:null,secs:["s8","s9"],prio:"A"},
+{s:"B. Sur le texte",ref:"Vimercati 2020",full:"Vimercati, E., Middle Platonists on Fate and Providence. God, Creation, and the Governance of the World, in Brouwer & Vimercati (eds.), Fate, Providence and Free Will, Brill, 2020, pp. 116-136.",note:"Contribution majeure sur le destin et la providence chez les Medioplatoniciens. Integre les paralleles (Alcinoos, Calcidius, Nemesius).",url:"https://brill.com/downloadpdf/book/edcoll/9789004436381/BP000008.pdf",pdfUrl:"https://brill.com/downloadpdf/book/edcoll/9789004436381/BP000008.pdf",secs:["s4","s5","s8","s9"],prio:"A"},
+{s:"B. Sur le texte",ref:"Torrijos-Castrillejo 2025",full:"Torrijos-Castrillejo, D., Nemesius of Emesa on Fate, Religions 16.5 (2025), art. 573.",note:"Derniere contribution sur la source commune. Sections 2 et 8-9 en particulier.",url:"https://www.mdpi.com/2077-1444/16/5/573",pdfUrl:"https://www.mdpi.com/2077-1444/16/5/573/pdf",secs:["s2","s8"],prio:"A"},
+{s:"B. Sur le texte",ref:"Sharples 2003 (Providence)",full:"Sharples, R.W., Threefold Providence: the History and Background of a Doctrine, in Ancient Approaches to Plato's Timaeus, BICS Supplement 78, 2003, pp. 107-127.",note:"Article crucial pour les sections 9-10 du Ps.-Plut. sur la triple providence.",url:null,pdfUrl:null,secs:["s8"],prio:"A"},
+{s:"B. Sur le texte",ref:"Goransson 1995",full:"Goransson, T., Albinus, Alcinous, Arius Didymus, Goteborg, 1995.",note:"Revision critique de Gercke 1886 sur la source commune. Essentiel pour l'introduction.",url:null,pdfUrl:null,secs:["s1","s2","s4"],prio:"B"},
+{s:"B. Sur le texte",ref:"Mansfeld 1999",full:"Mansfeld, J., Alcinous on Fate and Providence, in Traditions of Platonism. Essays in Honour of John Dillon, Ashgate, 1999, pp. 139-150.",note:"Analyse le chapitre 26 du Didaskalikos en lien avec la source commune. Tres pertinent pour les sections 1-2 et 4.",url:null,pdfUrl:null,secs:["s1","s2","s4","s8"],prio:"A"},
+{s:"B. Sur le texte",ref:"Theiler 1966",full:"Theiler, W., Tacitus und die antike Schicksalslehre, in Forschungen zum Neuplatonismus, De Gruyter, 1966, pp. 46-103.",note:"Etude classique sur les doctrines antiques du destin (Schicksalslehre). Contexte pour les sections 4 et 9.",url:"https://archive.org",pdfUrl:null,secs:["s4","s9"],prio:"B"},
+{s:"C. Paralleles - Calcidius",ref:"Bakhouche 2011 (CUF Calcidius)",full:"Bakhouche, B. (trad. et comm.), Calcidius, Commentaire au Timee de Platon, 2 vols., Vrin, 2011.",note:"Seule traduction francaise avec commentaire. Sections 142-190 : source commune pour les sections 1-9.",url:null,pdfUrl:null,secs:["s1","s2","s4","s5","s7","s8"],prio:"A"},
+{s:"C. Paralleles - Calcidius",ref:"Den Boeft 1970",full:"Den Boeft, J., Calcidius on Fate. His Doctrine and Sources, Leiden, Brill, 1970.",note:"Seule monographie en anglais consacree au destin chez Calcidius. Fondamental pour les sections 4 et 8-9.",url:"https://ia802309.us.archive.org/35/items/PhilosophiaAntiqua/PhA%20018%20Den%20Boeft%20-%20Calcidius%20%27On%20Fate%27_His%20Doctrine%20and%20Sources%201970.pdf",pdfUrl:"https://ia802309.us.archive.org/35/items/PhilosophiaAntiqua/PhA%20018%20Den%20Boeft%20-%20Calcidius%20%27On%20Fate%27_His%20Doctrine%20and%20Sources%201970.pdf",secs:["s4","s7","s8"],prio:"A"},
+{s:"C. Paralleles - Calcidius",ref:"Reydams-Schils 1999",full:"Reydams-Schils, G., Demiurge and Providence. Stoic and Platonist Readings of Plato's Timaeus, Turnhout, Brepols, 1999.",note:"Sur la providence chez Calcidius et ses sources. Contexte pour les sections 8-9.",url:null,pdfUrl:null,secs:["s8","s9"],prio:"B"},
+{s:"C. Paralleles - Calcidius",ref:"Reydams-Schils 2008",full:"Reydams-Schils, G., Calcidius on God, in Bonazzi & Helmig (eds.), Platonic Stoicism - Stoic Platonism, Leuven UP, 2008, pp. 243-258.",note:"Analyse la conception de Dieu chez Calcidius et sa relation au destin (section 8-9 Ps.-Plut.).",url:null,pdfUrl:null,secs:["s8"],prio:"B"},
+{s:"C. Paralleles - Calcidius",ref:"Reydams-Schils 2020",full:"Reydams-Schils, G., Calcidius on Plato's Timaeus. Greek Philosophy, Latin Reception and Christian Contexts, Cambridge UP, 2020.",note:"Monographie recente sur Calcidius. Chapitre 8 sur Providence et Destin = parallele direct sections 8-9.",url:"https://www.cambridge.org/core/books/calcidius-on-platos-timaeus/859BFA45894DD4A21ACED93473942333",pdfUrl:null,secs:["s8"],prio:"B"},
+{s:"C. Paralleles - Nemesius",ref:"Sharples & Van der Eijk 2008",full:"Sharples, R.W. & Van der Eijk, P. (trad.), Nemesius, On the Nature of Man, Liverpool UP, 2008.",note:"Traduction anglaise avec notes. Sections 35-43 = paralleles pour les sections 1-2, 4, 5-6, 9-10.",url:null,pdfUrl:null,secs:["s1","s2","s4","s5","s8"],prio:"A"},
+{s:"C. Paralleles - Nemesius",ref:"Sharples 1983 (Nemesius)",full:"Sharples, R.W., Nemesius of Emesa and Some Theories of Divine Providence, Vigiliae Christianae 37 (1983), pp. 141-156.",note:"Sur la providence chez Nemesius - comparaison directe avec les sections 9-10 du Ps.-Plut.",url:null,pdfUrl:null,secs:["s8"],prio:"B"},
+{s:"C. Paralleles - Alexandre",ref:"Thillet 1984 (CUF Alexandre)",full:"Thillet, P. (ed. et trad.), Alexandre d'Aphrodise, Du Destin, Belles Lettres (CUF), 1984.",note:"Edition de reference en francais. Sections 13 (169-170) et 33-34 : comparaison directe avec les sections 4, 5-6 et 11.",url:null,pdfUrl:null,secs:["s4","s5","s9"],prio:"A"},
+{s:"C. Paralleles - Alexandre",ref:"Sharples 1983 (Alexandre On Fate)",full:"Sharples, R.W. (ed., trad. et comm.), Alexander of Aphrodisias, On Fate, Londres, Duckworth, 1983.",note:"Edition anglaise avec commentaire. Notes sur l'argument conditionnel (section 4) et l'argument paresseux (section 11).",url:null,pdfUrl:null,secs:["s4","s5","s9"],prio:"A"},
+{s:"C. Paralleles - Apulee",ref:"Moreschini 2015",full:"Moreschini, C., Apuleius and the Metamorphoses of Platonism, Turnhout, Brepols, 2015.",note:"Sur Apulee et le medioplatonisme. Contexte pour De Plat. I.12 = parallele de la source commune.",url:"https://philpapers.org/rec/MORAMC",pdfUrl:null,secs:["s2","s4"],prio:"B"},
+{s:"D. Alexandre d'Aphrodise",ref:"Sharples 1978 (CQ)",full:"Sharples, R.W., Alexander of Aphrodisias, De Fato: some Parallels, Classical Quarterly 28 (1978), pp. 243-266.",note:"ARTICLE FONDAMENTAL sur la source commune. Articulation precise des paralleles Alexandre/Ps.-Plut./Calcidius/Nemesius.",url:"https://www.cambridge.org/core/journals/classical-quarterly/article/abs/alexander-of-aphrodisias-de-fato-some-parallels/DC2F37007B25C87658ED7AD8CFDB6086",pdfUrl:null,secs:["s1","s4","s5","s6","s8"],prio:"A"},
+{s:"D. Alexandre d'Aphrodise",ref:"Sharples 1982 (CQ Providence)",full:"Sharples, R.W., Alexander of Aphrodisias on Divine Providence: Two Problems, Classical Quarterly 32 (1982), pp. 198-211.",note:"Sur la providence chez Alexandre. Comparaison directe avec les sections 9-10 du Ps.-Plut.",url:null,pdfUrl:null,secs:["s8"],prio:"B"},
+{s:"D. Alexandre d'Aphrodise",ref:"Mansfeld 1988 (Phronesis)",full:"Mansfeld, J., Diaphonia: the Argument of Alexander De fato chs. 1-2, Phronesis 33 (1988), pp. 181-207.",note:"Analyse la methode argumentative d'Alexandre (diaphonie). Contexte pour la section 11.",url:null,pdfUrl:null,secs:["s9"],prio:"B"},
+{s:"D. Alexandre d'Aphrodise",ref:"Adamson 2018 (OSAP)",full:"Adamson, P., Dialectical Method in Alexander of Aphrodisias's Treatises on Fate and Providence, OSAP 54 (2018), pp. 279-308.",note:"Revise Mansfeld 1988 : montre qu'Alexandre utilise la dialectique aristotelicienne (Topiques).",url:null,pdfUrl:null,secs:["s9"],prio:"B"},
+{s:"D. Alexandre d'Aphrodise",ref:"Donini 1987 (ANRW)",full:"Donini, P.L., Il De Fato di Alessandro: questioni di coerenza, ANRW II.36.2 (1987), pp. 1244-1259.",note:"Sur la coherence interne du De Fato d'Alexandre. Pertinent pour les sections 4-6 et 11.",url:null,pdfUrl:null,secs:["s4","s5","s9"],prio:"B"},
+{s:"E. Medio-platonisme",ref:"Dillon 1977/1996",full:"Dillon, J., The Middle Platonists. A Study of Platonism 80 BC to AD 220, Duckworth, 1977 ; 2eme ed. 1996.",note:"Manuel indispensable. Pp. 267-306 (Alcinoos) ; pp. 320-326 (Ps.-Plutarque). Point d'entree pour l'introduction.",url:null,pdfUrl:null,secs:["s0","s1","s2","s4","s8"],prio:"A"},
+{s:"E. Medio-platonisme",ref:"Boys-Stones 2007 (fate)",full:"Boys-Stones, G., Middle Platonists on Fate and Human Autonomy, in Sharples & Sorabji (eds.), Greek and Roman Philosophy 100 BC-200 AD, vol. 2, BICS Suppl. 94, 2007, pp. 431-447.",note:"Article directement discute et corrige par Opsomer 2014 sur le destin conditionnel.",url:null,pdfUrl:null,secs:["s4","s5","s8"],prio:"A"},
+{s:"E. Medio-platonisme",ref:"Boys-Stones 2016",full:"Boys-Stones, G., Providence and religion in Middle Platonism, in Theologies of Ancient Greek Religion, Cambridge UP, 2016, pp. 317-338.",note:"Sur la providence dans le medioplatonisme. Contexte pour les sections 8-9 du Ps.-Plut.",url:null,pdfUrl:null,secs:["s8","s9"],prio:"B"},
+{s:"E. Medio-platonisme",ref:"Boys-Stones 2018",full:"Boys-Stones, G., Platonist Philosophy 80 BC to AD 250. An Introduction and Collection of Sources in Translation, Cambridge UP, 2018.",note:"Ch. 12 sur le destin et la providence. Textes sources traduits en anglais.",url:null,pdfUrl:null,secs:["s1","s2","s4","s8"],prio:"B"},
+{s:"E. Medio-platonisme",ref:"Bonazzi 2014",full:"Bonazzi, M., Middle Platonists on Fate and Human Autonomy: a Confrontation with the Stoics, in Destree, Salles & Zingano (eds.), What is Up to Us? Studies on Agency and Responsibility, Academia, 2014, pp. 283-293.",note:"Sur l'autonomie humaine face au determinisme stoicien chez les Medioplatoniciens. Complementaire a Opsomer 2014.",url:"https://philpapers.org/rec/BONMPO-2",pdfUrl:null,secs:["s4","s5","s8","s9"],prio:"A"},
+{s:"E. Medio-platonisme",ref:"Babut 1969",full:"Babut, D., Plutarque et le stoicisme, Paris, Presses Universitaires de France, 1969.",note:"Monographie fondamentale sur le rapport de Plutarque au stoicisme. Contexte pour toute la question du destin.",url:"https://gallica.bnf.fr/ark:/12148/bpt6k3353394q",pdfUrl:null,secs:["s4","s5","s9"],prio:"A"},
+{s:"E. Medio-platonisme",ref:"Eliasson 2008",full:"Eliasson, E., The Notion of That Which Depends on Us in Plotinus and Its Background, Leiden, Brill, 2008.",note:"Etude sur le concept de to eph' hemin. Arriere-plan medioplatonicien important pour les sections 5-6 et 9.",url:null,pdfUrl:null,secs:["s5","s6","s9"],prio:"B"},
+{s:"E. Medio-platonisme",ref:"Karamanolis 2006",full:"Karamanolis, G.E., Plato and Aristotle in Agreement? Platonists on Aristotle from Antiochus to Porphyry, Oxford, Clarendon, 2006.",note:"Sur la conciliation de Platon et Aristote dans le medioplatonisme. Contexte pour les sections 1-2 et 4.",url:null,pdfUrl:null,secs:["s1","s4"],prio:"C"},
+{s:"E. Medio-platonisme",ref:"Hershbell 1992",full:"Hershbell, J.P., Plutarch and Stoicism, ANRW II.36.5 (1992), pp. 3336-3352.",note:"Vue d'ensemble sur le rapport de Plutarque au stoicisme. Contexte pour les sections 4-6 et 9.",url:null,pdfUrl:null,secs:["s4","s9"],prio:"B"},
+{s:"E. Medio-platonisme",ref:"Aalders 1982",full:"Aalders, G.J.D., Plutarch's Political Thought, Amsterdam, North-Holland Publishing Company, 1982.",note:"Sur la pensee politique de Plutarque. Contexte general de l'oeuvre de Plutarque.",url:null,pdfUrl:null,secs:["s0"],prio:"C"},
+{s:"E. Medio-platonisme",ref:"Trabattoni 2014",full:"Trabattoni, F., Liberta e destino da Platone al neoplatonismo, in De Caro, Mori & Spinelli (eds.), Libero arbitrio. Storia di una controversia filosofica, Carocci, 2014, pp. 99-113.",note:"Liberte et destin de Platon au neoplatonisme. Contexte pour les sections 5-6 et 9.",url:null,pdfUrl:null,secs:["s5","s9"],prio:"B"},
+{s:"F. Providence & demonologie",ref:"Timotin 2012",full:"Timotin, A., La demonologie platonicienne. Histoire de la notion de daimon de Platon aux derniers neoplatoniciens, Leiden, Brill, 2012.",note:"Sur la demonologie platonicienne. Contexte pour les demons gardiens de la section 8 (troisieme providence).",url:null,pdfUrl:null,secs:["s8"],prio:"B"},
+{s:"F. Providence & demonologie",ref:"OBrien 2015",full:"O'Brien, C.S., The Demiurge in Ancient Thought. Secondary Gods and Divine Mediators, Cambridge UP, 2015.",note:"Sur le demiurge et les dieux seconds. Contexte pour les sections 8-9 sur la triple providence.",url:null,pdfUrl:null,secs:["s8"],prio:"B"},
+{s:"F. Providence & demonologie",ref:"Brenk 2005",full:"Brenk, F.E., Plutarch's Middle-Platonic God: About to Enter (or Remake) the Academy, in Hirsch-Luipold (ed.), Gott und die Gotter bei Plutarch, De Gruyter, 2005, pp. 27-49.",note:"Sur le Dieu de Plutarque dans le contexte medioplatonicien. Contexte pour les sections 8-9.",url:null,pdfUrl:null,secs:["s8","s9"],prio:"B"},
+{s:"F. Providence & demonologie",ref:"Ferrari 2005",full:"Ferrari, F., Der Gott Plutarchs und der Gott Platons, in Hirsch-Luipold (ed.), Gott und die Gotter bei Plutarch, De Gruyter, 2005, pp. 13-25.",note:"Sur le rapport entre le Dieu de Plutarque et celui de Platon. Contexte pour la section 8.",url:null,pdfUrl:null,secs:["s8"],prio:"C"},
+{s:"F. Providence & demonologie",ref:"Petrucci 2016",full:"Petrucci, F.M., Plutarch's Theory of Cosmological Powers in the De Iside et Osiride, Apeiron 49 (2016), pp. 329-367.",note:"Sur les puissances cosmologiques chez Plutarque. Contexte pour la triple providence (sections 8-9).",url:null,pdfUrl:null,secs:["s8"],prio:"C"},
+{s:"F. Providence & demonologie",ref:"Vorwerk 2010",full:"Vorwerk, M., Maker or Father? The Demiurge from Plutarch to Plotinus, in Mohr & Sattler (eds.), One Book. The Whole Universe, Parmenides, 2010, pp. 79-100.",note:"Sur le demiurge de Plutarque a Plotin. Contexte pour la premiere providence (sections 8-9).",url:null,pdfUrl:null,secs:["s8"],prio:"C"},
+{s:"F. Providence & demonologie",ref:"Chiaradonna 2015",full:"Chiaradonna, R., Plotinus' account of demiurgic causation and its philosophical background, in Marmodoro & Prince (eds.), Causation and Creation in Late Antiquity, Cambridge UP, 2015, pp. 31-50.",note:"Sur la causalite demiurgique chez Plotin. Arriere-plan pour la section 8.",url:null,pdfUrl:null,secs:["s8"],prio:"C"},
+{s:"G. Stoicisme",ref:"Bobzien 1998",full:"Bobzien, S., Determinism and Freedom in Stoic Philosophy, Oxford, Clarendon Press, 1998.",note:"Opus magnum sur le determinisme stoicien. Ch. 5 (argument paresseux) et ch. 6 (argument faucheur). Indispensable pour la section 11.",url:null,pdfUrl:null,secs:["s5","s9"],prio:"A"},
+{s:"G. Stoicisme",ref:"Salles 2005",full:"Salles, R., The Stoics on Determinism and Compatibilism, Aldershot, Ashgate, 2005.",note:"Sur la compatibilite stoicienne determinisme/responsabilite. Contexte pour les sections 5-6 et 11.",url:null,pdfUrl:null,secs:["s5","s9"],prio:"B"},
+{s:"G. Stoicisme",ref:"Long & Sedley 1987",full:"Long, A.A. & Sedley, D.N., The Hellenistic Philosophers, 2 vols., Cambridge UP, 1987.",note:"Sections 55 (destin), 62 (possibilite/contingent), 70 (liberte). Textes sources avec traductions.",url:null,pdfUrl:null,secs:["s4","s5","s9"],prio:"A"},
+{s:"G. Stoicisme",ref:"Long 1970 (AGPH)",full:"Long, A.A., Stoic Determinism and Alexander of Aphrodisias De Fato, Archiv fur Geschichte der Philosophie 52 (1970), pp. 247-268.",note:"Article fondateur sur le rapport determinisme stoicien / libre arbitre chez Alexandre.",url:null,pdfUrl:null,secs:["s4","s5","s9"],prio:"B"},
+{s:"G. Stoicisme",ref:"Frede 2011",full:"Frede, M., A Free Will: Origins of the Notion in Ancient Thought, ed. A.A. Long, Berkeley, University of California Press, 2011.",note:"Ch. 6 sur les reponses platoniciennes et peripateticiennes a la liberte stoicienne.",url:null,pdfUrl:null,secs:["s5","s6"],prio:"B"},
+{s:"G. Stoicisme",ref:"Brouwer 2015",full:"Brouwer, R., Stoic Sympathy, in Schliesser (ed.), Sympathy. A History, Oxford UP, 2015, pp. 15-35.",note:"Sur la sympathie cosmique stoicienne (sumpatheia). Contexte direct pour l'argument de la sumpatheia du cosmos dans la section 11.",url:null,pdfUrl:null,secs:["s9"],prio:"B"},
+{s:"G. Stoicisme",ref:"Sauve Meyer 2009",full:"Sauve Meyer, S., Chain of Causes: What is Stoic Fate? in Salles (ed.), God and Cosmos in Stoicism, Oxford UP, 2009, pp. 71-90.",note:"Sur la chaine des causes et le destin stoicien. Contexte direct pour les sections 4 et 11 (causes antecedenantes).",url:null,pdfUrl:null,secs:["s4","s9"],prio:"B"},
+{s:"H. Volumes collectifs",ref:"D'Hoine & Van Riel 2014",full:"D'Hoine, P. & Van Riel, G. (eds.), Fate, Providence and Moral Responsibility in Ancient, Medieval and Early Modern Thought. Studies in Honour of Carlos Steel, Leuven UP, 2014.",note:"Volume collectif majeur incluant Algra 2014 et Opsomer 2014. 37 articles sur le destin, la providence et la responsabilite morale.",url:"https://muse.jhu.edu/book/34664",pdfUrl:null,secs:["s4","s5","s8","s9"],prio:"A"},
+{s:"H. Volumes collectifs",ref:"Brouwer & Vimercati 2020",full:"Brouwer, R. & Vimercati, E. (eds.), Fate, Providence and Free Will. Philosophy and Religion in Dialogue in the Early Imperial Age, Leiden, Brill, 2020.",note:"Volume collectif recent incluant Vimercati 2020 (chapitre 7). Sur le destin, la providence et le libre arbitre dans l'age imperial.",url:"https://brill.com/downloadpdf/book/edcoll/9789004436381/BP000008.pdf",pdfUrl:null,secs:["s4","s5","s8","s9"],prio:"A"},
+{s:"H. Volumes collectifs",ref:"Destree, Salles, Zingano 2014",full:"Destree, P., Salles, R. & Zingano, M. (eds.), What is Up to Us? Studies on Agency and Responsibility in Ancient Philosophy, Sankt Augustin, Academia, 2014.",note:"Volume collectif incluant Bonazzi 2014. Sur l'agentivite et la responsabilite dans la philosophie ancienne.",url:null,pdfUrl:null,secs:["s5","s9"],prio:"B"},
+{s:"H. Volumes collectifs",ref:"Hirsch-Luipold 2005",full:"Hirsch-Luipold, R. (ed.), Gott und die Gotter bei Plutarch. Gotterbilder - Gottesbilder - Weltbilder, Berlin, De Gruyter, 2005.",note:"Volume collectif incluant Brenk 2005 et Ferrari 2005. Sur Dieu et les dieux chez Plutarque.",url:null,pdfUrl:null,secs:["s8"],prio:"C"},
+{s:"I. Outils",ref:"DK 1952",full:"Diels, H. & Kranz, W. (eds.), Die Fragmente der Vorsokratiker, 6e ed., Berlin, Weidmann, 1952.",note:"Reference canonique pour les presocratiques. Cite comme DK dans la litterature secondaire.",url:"https://archive.org",pdfUrl:null,secs:[],prio:"C"},
+{s:"I. Outils",ref:"LM 2016",full:"Laks, A. & Most, G.W. (eds.), Early Greek Philosophy, Cambridge Mass., Harvard UP, 2016.",note:"Edition recente des presocratiques (remplace DK). Cambridge/Loeb.",url:"https://www.hup.harvard.edu/books/9780674996540",pdfUrl:null,secs:[],prio:"C"},
+{s:"I. Outils",ref:"Calabi 2002",full:"Calabi, F. (ed.), Arrhetos Theos. L'ineffabilita del primo principio nel medio platonismo, Pisa, Edizioni ETS, 2002.",note:"Sur l'ineffabilite du premier principe dans le medioplatonisme. Contexte pour la section 8 (premier Dieu).",url:null,pdfUrl:null,secs:["s8"],prio:"C"},
+{s:"I. Outils",ref:"Guthrie 1917 (Numenius)",full:"Guthrie, K.S., Numenius of Apamea: The Father of Neo-Platonism. Works, Biography, Message, Sources, and Influence, Londres, George Bell and Sons, 1917.",note:"Edition et traduction ancienne de Numenius. Reference pour le contexte neoplatonicien.",url:"https://archive.org/details/numeniusofapamea00guth",pdfUrl:"https://archive.org/download/numeniusofapamea00guth/numeniusofapamea00guth.pdf",secs:["s8"],prio:"C"},
+{s:"I. Outils",ref:"Vimercati 2012",full:"Vimercati, E., La materia e il male in Numenio di Apamea, Filosofia e Teologia 26 (2012), pp. 77-92.",note:"Sur la matiere et le mal chez Numenius. Contexte pour la cosmologie de la section 8.",url:null,pdfUrl:null,secs:["s8"],prio:"C"}
+];
+
+const APP_VARIANTS = {
+  s1: [
+    {w:"⟨ψυχὴ⟩", ed:"Turner, ex Plat. Phaedr. 248c",
+     avec:"Phèdre (248c) : « l'ordonnance d'Adrastée est telle : toute âme [ψυχὴ] qui est devenue compagne d'un dieu et a contemplé quelque vérité est à l'abri jusqu'à la prochaine révolution »",
+     sans:"Phèdre (248c) : « l'ordonnance d'Adrastée est telle : quiconque est devenu compagnon d'un dieu et a contemplé quelque vérité est à l'abri… » (ψυχή sous-entendu mais non exprimé — sens identique, mais sans le terme philosophique central)"},
+    {w:"***", ed:"Lacune signalée par Drexler après γινόμενα",
+     avec:"[Si l'on suit une tentative de restitution] : « …une loi conforme à la nature universelle, selon lequel les événements se déroulent [avec nécessité] *** car c'est là ce que fait Lachésis »",
+     sans:"[Texte reçu avec lacune] : « …une loi conforme à la nature universelle, selon lequel les événements se déroulent *** car c'est là ce que fait Lachésis » (la lacune laisse la proposition principale suspendue ; le sens général reste lisible mais la connexion logique est perdue)"}
+  ],
+  s2: [
+    {w:"⟨δὲ⟩", ed:"Turnebus",
+     avec:"« D'autre part [δὲ], considéré comme substance, le Destin semble bien être l'âme du monde tout entière… » (particule adversative marquant la transition §1→§2 : activité → substance)",
+     sans:"« Considéré comme substance, le Destin semble bien être l'âme du monde tout entière… » (sans marqueur de contraste explicite avec la définition par l'activité du §1 ; la structure bipartite du traité est moins apparente)"},
+    {w:"[εἰς]", ed:"Duebner (suppression de εἰς)",
+     avec:"« …et une troisième, la partie sublunaire qui est autour de la terre » (construction directe τρίτην [εἰς] τὴν ὑπουράνιον ; ellipse de εἰς régulière après διανεμηθεῖσα)",
+     sans:"« …et [vers] une troisième [partie], la partie sublunaire qui est autour de la terre » (εἰς crée une légère redondance si l'on a déjà διανεμηθεῖσα — Duebner le supprime ; Hani traduit sans εἰς)"}
+  ],
+  s3: [
+    {w:"⟨ὄντων⟩", ed:"Wyttenbach",
+     avec:"« les choses qui se produisent [ὄντων] étant en nombre infini à partir de l'infini et vers l'infini, toutes, le Destin, les ayant embrassées dans un cercle… »",
+     sans:"« les choses en nombre infini à partir de l'infini et vers l'infini, toutes, le Destin, les ayant embrassées dans un cercle… » (sans ὄντων la construction est elliptique mais lisible ; Wy. ajoute le participe pour clarifier la syntaxe du génitif absolu)"},
+    {w:"†", ed:"Wyttenbach : conjecture 'πάλιν τοίνυν' / 'rursus igitur'",
+     avec:"†[Si l'on suit la conjecture de Wy.] : « Puis donc, quand la même cause se présentera à nouveau, nous autres, redevenus les mêmes, accomplirons à nouveau les mêmes actions de la même façon. » — Description de l'éternel retour stoïcien",
+     sans:"†[Texte désespéré des manuscrits — crux desperationis] : la phrase est inintelligible telle quelle ; toute traduction est conjecturale. Hani note : « le texte est profondément altéré » et conserve les obèles †…†"}
+  ],
+  s4: [
+    {w:"⟨ὅς⟩", ed:"Wyttenbach",
+     avec:"« Il [le destin] offre de l'analogie avec la loi civile, laquelle [ὅς] prescrit la plupart de ses dispositions, sinon toutes, de façon conditionnelle » (relative explicite, référence claire à νόμος)",
+     sans:"« Il [le destin] offre de l'analogie avec la loi civile — prescrivant la plupart de ses dispositions, sinon toutes, de façon conditionnelle » (participiale apposée ; construction possible en grec mais moins élégante ; ὅς de Wy. clarifie la syntaxe)"}
+  ],
+  s5: [
+    {w:"⟨δ'⟩", ed:"Aldina secunda",
+     avec:"« Le contingent, de son côté [δ'], comme matière des choses en notre pouvoir, préexiste à titre de substrat » (particule de contraste soulignant la gradation δυνατόν → ἐνδεχόμενον → ἐφ' ἡμῖν)",
+     sans:"« Le contingent comme matière des choses en notre pouvoir préexiste à titre de substrat » (sans δ' la structure parallèle des trois propositions est moins apparente)"},
+    {w:"⟨ἀεὶ⟩", ed:"Aldina secunda, ex Plat. Phaedr. 248c",
+     avec:"« …et si elle peut toujours [ἀεὶ] faire cela, toujours [ἀεὶ] elle sera à l'abri du mal » (restitution du texte de Plat. Phaedr. 248c : κἂν ἀεὶ δύνηται τοῦτο ποιεῖν, ἀεὶ ἀβλαβῆ εἶναι)",
+     sans:"« …et si elle peut faire cela, elle sera à l'abri du mal » (sans ἀεί : citation du Phèdre tronquée — l'insistance platonicienne sur la régularité/continuité est perdue)"}
+  ],
+  s7: [
+    {w:"⟨τὸ⟩", ed:"Pohlenz",
+     avec:"« …le contingent et le [τὸ] possible » (τὸ δυνατόν = substantif articulé, parallèle à τὸ ἐνδεχόμενον)",
+     sans:"« …le contingent et possible » (sans article : δυνατόν adjectif apposé à ἐνδεχόμενον ? ou ellipse de τό ? Pohlenz restitue l'article pour la symétrie de la liste)"}
+  ],
+  s9: [
+    {w:"⟨μὲν⟩", ed:"Stephanus",
+     avec:"« Notre [propre] théorie [μὲν], en résumé, serait la suivante, [et] la théorie adverse quant à elle ne situe pas seulement [les choses] dans le Destin mais aussi selon le Destin » (antithèse μέν/δέ formelle)",
+     sans:"« Notre théorie, en résumé, serait la suivante, et la théorie adverse ne situe pas seulement [les choses] dans le Destin mais aussi selon le Destin » (sans μέν : l'antithèse des deux positions est moins nettement marquée syntaxiquement)"},
+    {w:"⟨πρῶτον⟩", ed:"Drexler",
+     avec:"« D'après notre théorie, le contingent a été mentionné [en premier lieu/πρῶτον], et ce qui est en notre pouvoir en second lieu, et en troisième lieu la Fortune et le hasard »",
+     sans:"« D'après notre théorie, le contingent a été mentionné, et ce qui est en notre pouvoir en second lieu, et en troisième lieu la Fortune et le hasard » (sans πρῶτον : l'énumération ordinale 1er/2ème/3ème reste implicitement lisible mais moins explicite)"},
+    {w:"⟨κεφάλαια δηλωθείη⟩", ed:"Bernardakis (lacune comblée par conjecture)",
+     avec:"« …afin que les grandes lignes du Destin soient exposées [κεφάλαια δηλωθείη] brièvement » [Fin du traité — conclusion explicite grâce à la conjecture de Bern.]",
+     sans:"« …afin que *** du Destin brièvement » [Lacune : la conclusion du traité est perdue dans les manuscrits ; le texte s'interrompt — Hani et Valgiglio signalent la lacune sans tenter de la combler]"}
+  ]
+};
+
+
+function searchAll(q,tr,co,bn,gl){
+  if(!q||q.length<2)return[];
+  const ql=q.toLowerCase();
+  function snip(t){const i=t.toLowerCase().indexOf(ql);if(i===-1)return null;const s=Math.max(0,i-40),e=Math.min(t.length,i+q.length+60);return(s>0?"…":"")+t.slice(s,e)+(e<t.length?"…":"");}
+  const FL=[["trNote","Notes trad."],["textuel","Notes textuelles"],["doctrinal","Commentaire doctrinal"],["paralleles","Textes parallèles"],["biblio","Notes bib."],["divers","Notes & idées"]];
+  const res=[];
+  SECS.forEach(sec=>{
+    const s1=snip(tr[sec.id]||"");if(s1)res.push({secId:sec.id,secNum:sec.num,secTitle:sec.title,field:"Traduction",excerpt:s1,tab:"texte"});
+    const com=co[sec.id]||{};FL.forEach(([k,l])=>{const s2=snip(com[k]||"");if(s2)res.push({secId:sec.id,secNum:sec.num,secTitle:sec.title,field:l,excerpt:s2,tab:"commentaire"});});
+  });
+  Object.entries(bn).forEach(([ref,note])=>{const s=snip(note||"");if(s)res.push({secId:null,secNum:"Bib.",secTitle:ref,field:"Fiche de lecture",excerpt:s,tab:"biblio"});});
+  GT.forEach(t=>{const g=gl[t.id]||{};const s=snip(g.notes||"");if(s)res.push({secId:null,secNum:"Glos.",secTitle:t.gk,field:"Note glossaire",excerpt:s,tab:"glossaire"});});
+  return res;
+}
+function checkCoh(tr,gl){
+  const issues=[];
+  GT.forEach(t=>{
+    const chosen=gl[t.id]&&gl[t.id].chosen;if(!chosen)return;
+    SECS.forEach(sec=>{
+      const txt=(tr[sec.id]||"").toLowerCase();if(!txt||!sec.gr.includes(t.gk.split("/")[0].split(" ")[0]))return;
+      t.opts.filter(o=>o!==chosen).forEach(alt=>{const a=alt.toLowerCase().split("/")[0].trim();if(a.length>3&&txt.includes(a))issues.push({secNum:sec.num,secId:sec.id,term:t.gk,chosen,found:alt});});
+    });
+  });
+  return issues;
+}
+async function callAI(txt,sec,type,existingCom){
+  const typeMap={complet:"(4 parties)",textuel:"(notes textuelles)",doctrinal:"(commentaire doctrinal)",paralleles:"(textes parallèles)",biblio:"(notes bibliographiques)"};
+  const msg="Tu es l'assistant de recherche d'Olivier D'Jeranian (agrégé de philosophie, dr. Paris 1 Panthéon-Sorbonne 2015, GRAMATA). Son projet : première traduction commentée française du Ps.-Plutarque, Peri Heimarmenes (Moralia 568A-574F).\n\nSection : "+sec.num+" — "+sec.title+" ("+sec.ref+")\nTexte grec (Teubner 1929) : "+sec.gr.slice(0,300)+"...\n"+(existingCom&&existingCom.doctrinal?"Commentaire existant :\n"+existingCom.doctrinal+"\n":"")+"\nDOCUMENT À ANALYSER :\n"+txt+"\n\nRédige un pré-commentaire académique "+( typeMap[type]||"")+" :\n## 1. NOTES TEXTUELLES & PHILOLOGIQUES\n## 2. COMMENTAIRE DOCTRINAL\n## 3. TEXTES PARALLÈLES SIGNALÉS\n## 4. NOTES BIBLIOGRAPHIQUES\n\nFrançais académique. Pages exactes si mentionnées dans le document.";
+  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:getAiHeaders(),body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:msg}]})});
+  const data=await res.json();
+  if(!res.ok||data.error)throw new Error((data.error&&(data.error.message||data.error.type))||JSON.stringify(data).slice(0,200));
+  return data.content.filter(b=>b.type==="text").map(b=>b.text).join(" ");
+}
+function extractAI(text,marker){const lines=text.split("\n");let cap=false,out=[];for(const line of lines){if(line.includes(marker)){cap=true;continue;}if(cap&&/^##\s+\d+\./.test(line))break;if(cap)out.push(line);}return out.join("\n").trim();}
+function dlFile(html,name){const blob=new Blob(["\ufeff"+html],{type:"application/msword;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
+
+
+function Tip({content,color,children}){
+  const [show,setShow]=useState(false);
+  const BG={add:"#bbf7d0",del:"#fecaca",lac:"#fed7aa",crux:"#e9d5ff"};
+  const BD={add:"#16a34a",del:"#dc2626",lac:"#ea580c",crux:"#7c3aed"};
+  return(
+    <span style={{position:"relative",display:"inline"}} onMouseEnter={()=>setShow(true)} onMouseLeave={()=>setShow(false)}>
+      <span style={{background:BG[color]||"#fef9c3",borderBottom:"2px solid "+(BD[color]||"#ca8a04"),borderRadius:2,padding:"0 2px",cursor:"help"}}>{children}</span>
+      {show&&<span style={{position:"absolute",bottom:"110%",left:0,zIndex:100,minWidth:220,maxWidth:300,background:"#1c1917",color:"white",fontSize:11,padding:"7px 9px",borderRadius:6,boxShadow:"0 4px 16px rgba(0,0,0,.4)",lineHeight:1.5,fontFamily:"system-ui",whiteSpace:"normal",pointerEvents:"none"}}>
+        <span style={{display:"inline-block",background:BD[color]||"#ca8a04",color:"white",borderRadius:3,padding:"0 5px",fontSize:9,fontWeight:"bold",marginRight:5}}>
+          {color==="add"?"add.":color==="del"?"del.":color==="lac"?"***":"†"}
+        </span>{content}
+      </span>}
+    </span>
+  );
+}
+function GrText({text,appItems}){
+  if(!appItems||!appItems.length)return <span className="gr" style={{lineHeight:1.9,whiteSpace:"pre-wrap"}}>{text}</span>;
+  let segs=[{t:text,hi:false,item:null}];
+  for(const item of appItems){
+    const next=[];
+    for(const seg of segs){
+      if(seg.hi){next.push(seg);continue;}
+      const idx=seg.t.indexOf(item.w);
+      if(idx===-1){next.push(seg);continue;}
+      if(idx>0)next.push({t:seg.t.slice(0,idx),hi:false,item:null});
+      next.push({t:item.w,hi:true,item});
+      const rest=seg.t.slice(idx+item.w.length);if(rest)next.push({t:rest,hi:false,item:null});
+    }
+    segs=next;
+  }
+  return(<span className="gr" style={{lineHeight:1.9,whiteSpace:"pre-wrap"}}>
+    {segs.map((s,i)=>s.hi?<Tip key={i} content={s.item.n} color={s.item.t}>{s.t}</Tip>:<span key={i}>{s.t}</span>)}
+  </span>);
+}
+function HLText({text,q}){
+  if(!q||q.length<2)return <span>{text}</span>;
+  const i=text.toLowerCase().indexOf(q.toLowerCase());
+  if(i===-1)return <span>{text}</span>;
+  return(<span>{text.slice(0,i)}<mark style={{background:"#fef08a",borderRadius:2}}>{text.slice(i,i+q.length)}</mark>{text.slice(i+q.length)}</span>);
+}
+
+const INDEX_LOC=[
+  {dial:"Platon, Phedre",ref:"Phaedr. 248c",gk:"thesmos te Adrasteias hode, hetis an psyche theon synopados genomene...",fr:"Voici l'ordonnance d'Adrastee : toute ame qui est devenue compagne d'un dieu...",secs:["s1","s5"],note:"Citation directe (§1 = loi divine ; §5 = citation complete). Texte fondateur pour la definition du destin comme nomos."},
+  {dial:"Platon, Timee",ref:"Tim. 41d-42d",gk:"nomous te tous heimarmenous elegen autais",fr:"Il leur exposait les lois du Destin",secs:["s1"],note:"Reference implicite en §1 (nomous). Le Timee est la source principale de la cosmologie de la triple providence (§§9-10)."},
+  {dial:"Platon, Timee",ref:"Tim. 89d",gk:"hotan ton okto periodoOn ta pros allela sumperanthenta tache sche kephalen...",fr:"Quand les vitesses des huit revolutions mutuellement accordees ont atteint leur terme...",secs:["s3"],note:"Citation directe en §3 pour l'argument de l'eternel retour et du cercle cosmique."},
+  {dial:"Platon, Republique",ref:"Rep. X, 617d",gk:"Anankes thygatros kores Lacheseos logon",fr:"Parole de Lachesis, fille d'Ananke",secs:["s1"],note:"Reference directe en §1. L'heimarmene = logos de Lachesis."},
+  {dial:"Platon, Republique",ref:"Rep. X, 617e-620d",gk:"Mythe d'Er",fr:"La vision d'Er sur le choix des destins par les ames",secs:["s5","s8"],note:"Arriere-plan implicite pour le to eph' hemin (section 5) et la triple providence (section 8)."},
+  {dial:"Platon, Lois",ref:"Lois IV, 904b-d",gk:"he de pases men dike tou theou...",fr:"La justice de Dieu est telle que pour l'homme bon...",secs:["s8"],note:"Source implicite de la triple providence (§9). Dieu + dieux inferieurs + demons."},
+  {dial:"Alcinoos, Didaskalikos",ref:"Didask. 26.1-6",gk:"Legetai de heimarmene he te tou holou psyche...",fr:"On appelle destin l'ame du tout...",secs:["s1","s2","s4","s5","s7","s8"],note:"Parallele EXACT et source commune (Gercke 1886). Toute la structure du §26 correspond au traite."},
+  {dial:"Apulee, De Platone",ref:"De Plat. I.12",gk:"Anima mundi est... fatum...",fr:"C'est l'ame du monde... le destin...",secs:["s2","s4","s8"],note:"Parallele pour ame du monde (§2), destin conditionnel (§4), providence (§8). Source commune."},
+  {dial:"Calcidius, In Timaeum",ref:"In Tim. §§142-190",gk:"Fatum autem est series et ordo causarum...",fr:"Le destin est la serie et l'ordre des causes...",secs:["s1","s2","s4","s5","s7","s8"],note:"Paralleles les plus developpes. Source commune pour toutes les grandes sections doctrinales."},
+  {dial:"Nemesius, De nat. hom.",ref:"De nat. hom. §§35-43",gk:"Heimarmenes ousia men esti psyche tou pantos...",fr:"La substance du destin est l'ame du Tout...",secs:["s1","s2","s4","s5","s8"],note:"Parallele textuel TRES proche (Torrijos-Castrillejo 2025). Triple providence §43 = §9 Ps.-Plut."},
+  {dial:"Alexandre d'Aphrodise, De Fato",ref:"De Fato §§7-21, §33-34",gk:"ou gar estin heimarmenon, hoti Laios hexei paida, haplos...",fr:"Il n'est pas fatal que Laios ait un enfant absolument...",secs:["s4","s5","s9"],note:"Adversaire principal. §13 (destin conditionnel) = antithese de §4 Ps.-Plut. §33 (argument paresseux) = §11."},
+];
+
+const MILESTONES=[
+  {id:"m1",date:"2026-07",label:"Article Lisbonne (corpus armenien)",coauthor:"G. Lachance",status:"urgent",note:"Co-signature Genevieve Lachance. Support pour candidature CNRS 2028."},
+  {id:"m2",date:"2026-10",label:"Candidature Fondation Humboldt",status:"urgent",note:"Automne 2026. Dossier complet requis. Publier BL 2026 comme publication recente."},
+  {id:"m3",date:"2026-12",label:"Traduction complete du Ps.-Plutarque",status:"en cours",note:"Toutes les sections (Pré. + §§1-11) en version de travail."},
+  {id:"m4",date:"2027-03",label:"Commentaire complet (1ere version)",status:"a faire",note:"Les 5 champs de commentaire pour chaque section. Base : Opsomer 2014, Algra 2014, Vimercati 2020."},
+  {id:"m5",date:"2027-06",label:"Introduction generale (5 sections)",status:"a faire",note:"Attribution, source commune, medioplatonisme, structure, principes de traduction."},
+  {id:"m6",date:"2027-09",label:"Soumission editeur",status:"a faire",note:"Vrin (TCT) ou Belles Lettres ou Garnier. Contacter avant ete 2027."},
+  {id:"m7",date:"2028-01",label:"Candidature CNRS",status:"a faire",note:"Section 35 (philosophie ancienne). Publications a avoir : BL 2026 + article Lisbonne + Ps.-Plutarque si possible."},
+];
+
+function App(){
+  const [tab,setTab]=useState("texte");
+  const [apiKey,setApiKey]=useState(()=>{ try{return localStorage.getItem("anthr_key")||"";}catch{return "";} });
+  const [showKeySetup,setShowKeySetup]=useState(false);
+  const [keyInput,setKeyInput]=useState("");
+  const [secId,setSecId]=useState("s9");
+  const [lang,setLang]=useState("fr");
+  const [altTr,setAltTr]=useState({});
+  const [tr,setTrState]=useState({});
+  const [co,setCoState]=useState({});
+  const [st,setStState]=useState({});
+  const [gl,setGlState]=useState({});
+  const [bn,setBnState]=useState({});
+  const [probs,setProbs]=useState([]);
+  const [intro,setIntro]=useState({});
+  const [saveTxt,setSaveTxt]=useState("");
+  const [bSec,setBSec]=useState("tous");
+  const [bibSecFilt,setBibSecFilt]=useState("tous");
+  const [bQ,setBQ]=useState("");
+  const [gQ,setGQ]=useState("");
+  const [openBN,setOpenBN]=useState({});
+  const [parOpen,setParOpen]=useState(true);
+  const [varOpen,setVarOpen]=useState(true);
+  const [parSrc,setParSrc]=useState(0);
+  const [srchQ,setSrchQ]=useState("");
+  const [probFlt,setProbFlt]=useState("tous");
+  const [npt,setNpt]=useState({title:"",secId:"s4",type:"crux philologique",pri:"normale",notes:""});
+  const [quickP,setQuickP]=useState(false);
+  const [cohRep,setCohRep]=useState(null);
+  const [lecGr,setLecGr]=useState(true);
+  const [concQ,setConcQ]=useState("");
+  const [synSec,setSynSec]=useState("s4");
+  const [dlacyLoad,setDlacyLoad]=useState(false);
+  const [dlacyMsg,setDlacyMsg]=useState("");
+  const dlacyRef=useRef(null);
+  const [calFilt,setCalFilt]=useState("tous");
+
+  const [aiTxt,setAiTxt]=useState("");
+  const [aiSec,setAiSec]=useState("s4");
+  const [aiType,setAiType]=useState("complet");
+  const [aiLoad,setAiLoad]=useState(false);
+  const [trLoad,setTrLoad]=useState(false);
+  const [coLoad,setCoLoad]=useState({});
+  const [aiRes,setAiRes]=useState("");
+  const [aiErr,setAiErr]=useState("");
+  const [aiInt,setAiInt]=useState(false);
+  const tmr=useRef(null);
+  const pidRef=useRef(100);
+
+  useEffect(()=>{
+    (async()=>{
+      setTrState(await dbGet("dftr",{}));
+      setAltTr(await dbGet("dfat",{}));
+      setCoState(await dbGet("dfco",{}));
+      setStState(await dbGet("dfst",{}));
+      setGlState(await dbGet("dfgl",{}));
+      setBnState(await dbGet("dfbn",{}));
+      setIntro(await dbGet("dfin",{}));
+      const p=await dbGet("dfprob",[]);setProbs(p);
+      if(p.length)pidRef.current=Math.max(...p.map(x=>x.id))+1;
+    })();
+  },[]);
+
+  function saveApiKey(){
+    const k=keyInput.trim();
+    if(!k.startsWith("sk-ant-")){alert("Cle invalide. Elle doit commencer par sk-ant-");return;}
+    try{localStorage.setItem("anthr_key",k);}catch(e){}
+    setApiKey(k);setShowKeySetup(false);setKeyInput("");
+  }
+
+  function sav(k,v){setSaveTxt("…");clearTimeout(tmr.current);tmr.current=setTimeout(async()=>{await dbSet(k,v);setSaveTxt("✓");setTimeout(()=>setSaveTxt(""),1400);},600);}
+  const setTr=(id,v)=>{const n={...tr,[id]:v};setTrState(n);sav("dftr",n);};
+  const setAt=(id,lg,v)=>{const n={...altTr,[id+":"+lg]:v};setAltTr(n);sav("dfat",n);};
+  const setCo=(id,f,v)=>{const n={...co,[id]:{...co[id]||{},[f]:v}};setCoState(n);sav("dfco",n);};
+  const setSt=(id,v)=>{const n={...st,[id]:v};setStState(n);dbSet("dfst",n);};
+  const setGl=(id,f,v)=>{const n={...gl,[id]:{...gl[id]||{},[f]:v}};setGlState(n);sav("dfgl",n);};
+  const setBn=(k,v)=>{const n={...bn,[k]:v};setBnState(n);sav("dfbn",n);};
+  const setIn=(id,v)=>{const n={...intro,[id]:v};setIntro(n);sav("dfin",n);};
+  const addP=()=>{
+    if(!npt.title.trim())return;
+    const p={id:pidRef.current++,...npt,status:"ouvert",created:new Date().toLocaleDateString("fr-FR")};
+    const n=[...probs,p];setProbs(n);sav("dfprob",n);
+    setNpt(x=>({...x,title:"",notes:""}));setQuickP(false);
+  };
+  const togP=(id)=>{const n=probs.map(p=>p.id===id?{...p,status:p.status==="ouvert"?"résolu":"ouvert"}:p);setProbs(n);sav("dfprob",n);};
+  const delP=(id)=>{const n=probs.filter(p=>p.id!==id);setProbs(n);sav("dfprob",n);};
+    const extractDeLacy=async(file)=>{
+    if(!file)return;
+    const sizeMB=(file.size/1024/1024).toFixed(1);
+    if(file.size>8*1024*1024){
+      setDlacyMsg("PDF trop volumineux ("+sizeMB+" Mo > 8 Mo). Extrayez les pages 300-370 du volume VII avec un outil PDF.");
+      return;
+    }
+    setDlacyLoad(true);
+    setDlacyMsg("Lecture du PDF ("+sizeMB+" Mo)...");
+    try{
+      const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=()=>rej(new Error("Lecture echouee"));r.readAsDataURL(file);});
+      setDlacyMsg("Envoi a Claude pour extraction... (30-60 secondes)");
+      const secList=SECS.map(s=>s.num+" ("+s.ref+") : "+s.title).join("\n");
+      const prompt="Ce PDF contient la traduction anglaise de De Lacy & Einarson 1959 (Loeb) du Pseudo-Plutarque Peri Heimarmenes (Moralia 568A-574F).\n\nExtrais la traduction anglaise pour chacune des 10 sections suivantes:\n"+secList+"\n\nRetourne UNIQUEMENT un objet JSON valide, sans backticks ni explication, avec les IDs de section comme cles:\n{\"s0\":\"traduction...\",\"s1\":\"traduction...\",\"s2\":\"...\",\"s3\":\"...\",\"s4\":\"...\",\"s5\":\"...\",\"s6\":\"...\",\"s7\":\"...\",\"s8\":\"...\",\"s9\":\"...\"}";
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:getAiHeaders(),body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:4000,messages:[{role:"user",content:[{type:"document",source:{type:"base64",media_type:file.type||"application/pdf",data:b64}},{type:"text",text:prompt}]}]})});
+      const data=await resp.json();
+      if(!resp.ok||data.error)throw new Error(data.error?.message||"Erreur API "+resp.status);
+      const raw=data.content.filter(b=>b.type==="text").map(b=>b.text).join("").trim();
+      const fi=raw.indexOf("{"),li=raw.lastIndexOf("}");
+      const clean=fi>=0&&li>fi?raw.slice(fi,li+1):raw;
+      const parsed=JSON.parse(clean);
+      const newAlt={...altTr};
+      let count=0;
+      Object.entries(parsed).forEach(([sid,txt])=>{if(txt&&txt.trim()){newAlt[sid+":en"]=txt.trim();count++;}});
+      setAltTr(newAlt);
+      await dbSet("dfat",newAlt);
+      setDlacyMsg("✓ "+count+" sections extraites et sauvegardees ! Cliquez EN dans l'onglet Texte pour voir.");
+    }catch(e){
+      setDlacyMsg("Erreur : "+e.message+". Essayez avec un extrait plus court (pages 300-370 seulement).");
+    }
+    setDlacyLoad(false);
+  };
+
+  const genTrSuggestion=async()=>{
+    if(!window.storage&&!localStorage.getItem("anthr_key")){setShowKeySetup(true);return;}
+    setTrLoad(true);
+    try{
+      const msg=[
+        "Tu es le traducteur Olivier D'Jeranian (agree de philosophie, dr. Paris 1 Pantheon-Sorbonne, GRAMATA/Sphere 7219).",
+        "Auteur de : L'apprentissage de la responsabilite. Epictete (Vrin, 2023) ; Tout arrive par le destin (Belles Lettres, 2026).",
+        "Projet : premiere traduction commentee francaise du Ps.-Plutarque, Peri Heimarmenes (Moralia 568A-574F).",
+        "",
+        "Section : "+sec.num+" — "+sec.title+" ("+sec.ref+")",
+        "Texte grec (Teubner 1929) :",
+        sec.gr,
+        "",
+        "Traduction de reference Hani 1980 (CUF) :",
+        sec.fr,
+        "",
+        "Redige une SUGGESTION DE TRADUCTION francaise originale et distincte de Hani.",
+        "Respecter absolument : destin = heimarmene, ce qui depend de nous = to eph' hemin, Providence = pronoia, contingent = endechomenon, possible = dynaton, ordonnance = thesmos, loi = nomos.",
+        "Signaler les lacunes *** et les additions conjuncturales avec des chevrons <...>.",
+        "Style : edition critique CUF/Vrin. Ni trop litterale ni paraphrasee.",
+        "IMPORTANT : donner UNIQUEMENT le texte de la traduction, sans titre ni explication."
+      ].join("\n");
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:getAiHeaders(),body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:800,messages:[{role:"user",content:msg}]})});
+      const data=await resp.json();
+      if(!resp.ok||data.error)throw new Error(data.error?.message||"Erreur API "+resp.status);
+      const txt=data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+      if(txt){
+        setTrState(prev=>{
+          const n={...prev,[secId]:txt};
+          dbSet("dftr",n);
+          return n;
+        });
+      }
+    }catch(e){alert("Erreur suggestion traduction : "+e.message);}
+    setTrLoad(false);
+  };
+
+  const genCoSuggestion=async(field)=>{
+    if(!window.storage&&!localStorage.getItem("anthr_key")){setShowKeySetup(true);return;}
+    setCoLoad(p=>({...p,[field]:true}));
+    try{
+      const secBib=BIB.filter(e=>e.secs&&e.secs.includes(secId)&&(e.prio==="A"||e.prio==="B")).slice(0,6);
+      const bibList=secBib.map(e=>e.ref+(e.note?" ("+e.note.slice(0,60)+")":"")).join(" ; ");
+      const appStr=sec.app.length>0?sec.app.map(a=>a.w+" : "+a.n).join(" / "):"aucun";
+      const prompts={
+        textuel:[
+          "Redige des NOTES TEXTUELLES ET PHILOLOGIQUES (100-150 mots) pour la section "+sec.num+" du Ps.-Plutarque De Fato ("+sec.ref+").",
+          "Contexte : Olivier D'Jeranian (agree, dr. Paris 1, GRAMATA), auteur Vrin 2023 et BL 2026.",
+          "Texte grec : "+sec.gr.slice(0,250)+"...",
+          "Apparatus criticus : "+appStr,
+          "Traiter : conjectures d'editeurs, lacunes, variantes manuscrites, problemes de ponctuation ou de syntaxe.",
+          "Francais academique. Pas de titre. Directement le texte de la note."
+        ].join("\n"),
+        doctrinal:[
+          "Redige un PRE-COMMENTAIRE DOCTRINAL (200-280 mots) pour la section "+sec.num+" du Ps.-Plutarque De Fato ("+sec.ref+").",
+          "Contexte : Olivier D'Jeranian (agree, dr. Paris 1, GRAMATA), auteur Vrin 2023 et BL 2026.",
+          "Texte grec : "+sec.gr.slice(0,300)+"...",
+          "Sources prioritaires a mobiliser : "+bibList,
+          "Axes : position doctrinale du Ps.-Plutarque, originalite medioplatonicienne, rapport au stoicisme chrysippeen (Bobzien 1998), a Alexandre d'Aphrodise (Sharples 1978), aux paralleles (Alcinoos 26, Calcidius 142-190).",
+          "Mentionner les publications de D'Jeranian si pertinent (Vrin 2023 pour to eph' hemin, BL 2026 pour argument paresseux/faucheur, confatalite).",
+          "Francais academique rigoureux. Pas de titre. Directement le texte du commentaire."
+        ].join("\n"),
+        paralleles:[
+          "Redige des NOTES SUR LES TEXTES PARALLELES (120-180 mots) pour la section "+sec.num+" du Ps.-Plutarque De Fato ("+sec.ref+").",
+          "Texte grec : "+sec.gr.slice(0,200)+"...",
+          "Corpus de la source commune (Gercke 1886) : Alcinoos Didask. 26, Apulee De Plat. I.12, Calcidius In Tim. 142-190, Nemesius De nat. hom. 35-43, Alexandre De Fato.",
+          "Sources : "+bibList,
+          "Identifier les paralleles les plus significatifs, evaluer leur degre de proximite textuelle, commenter leur apport pour l'interpretation de ce passage.",
+          "Francais academique. Pas de titre. Directement le texte de la note."
+        ].join("\n"),
+        biblio:[
+          "Redige des NOTES BIBLIOGRAPHIQUES (80-120 mots) pour la section "+sec.num+" du Ps.-Plutarque De Fato.",
+          "Signaler les etudes les plus importantes pour ce passage, en indiquant leur apport specifique.",
+          "Sources disponibles : "+bibList,
+          "Francais academique. Format : liste de references commentees."
+        ].join("\n"),
+        divers:[
+          "Redige des NOTES ET IDEES (100-150 mots) pour la section "+sec.num+" du Ps.-Plutarque De Fato.",
+          "Questions ouvertes, connexions avec d'autres travaux de D'Jeranian (Vrin 2023 sur Epictete, BL 2026 sur le fatalisme stoicien), pistes de recherche.",
+          "Format libre, style notes de travail."
+        ].join("\n"),
+      };
+      const msg=prompts[field]||prompts.doctrinal;
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:getAiHeaders(),body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:800,messages:[{role:"user",content:msg}]})});
+      const data=await resp.json();
+      if(!resp.ok||data.error)throw new Error(data.error?.message||"Erreur API "+resp.status);
+      const txt=data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+      if(txt){
+        setCoState(prev=>{
+          const n={...prev,[secId]:{...prev[secId]||{},[field]:txt}};
+          dbSet("dfco",n);
+          return n;
+        });
+      }
+    }catch(e){alert("Erreur suggestion commentaire : "+e.message);}
+    setCoLoad(p=>({...p,[field]:false}));
+  };
+
+  const genAI=async()=>{
+    if(!aiTxt.trim()){setAiErr("Veuillez coller le texte de l'article ci-dessous.");return;}
+    setAiLoad(true);setAiErr("");setAiRes("");setAiInt(false);
+    try{
+      const sec=SECS.find(s=>s.id===aiSec);
+      const res=await callAI(aiTxt,sec,aiType,co[aiSec]||{});
+      setAiRes(res);
+    }catch(e){setAiErr(e.message);}
+    setAiLoad(false);
+  };
+    const intAI=()=>{
+    const fields={textuel:extractAI(aiRes,"NOTES TEXTUELLES"),doctrinal:extractAI(aiRes,"COMMENTAIRE DOCTRINAL"),paralleles:extractAI(aiRes,"TEXTES PARALLÈLES"),biblio:extractAI(aiRes,"NOTES BIBLIOGRAPHIQUES")};
+    const nc={...co[aiSec]||{}};
+    Object.entries(fields).forEach(([k,v])=>{if(v)nc[k]=nc[k]?nc[k]+"\n\n— [IA] —\n"+v:v;});
+    const n={...co,[aiSec]:nc};setCoState(n);sav("dfco",n);setAiInt(true);setSecId(aiSec);
+  };
+
+  const sec=SECS.find(s=>s.id===secId)||SECS[0];
+  const com=co[secId]||{};
+  const curSt=st[secId]||"todo";
+  const stC=ST[curSt];
+  const glDone=GT.filter(t=>gl[t.id]&&gl[t.id].chosen).length;
+  const trCnt=SECS.filter(s=>(tr[s.id]||"").trim()).length;
+  const dnCnt=SECS.filter(s=>(st[s.id]||"todo")==="done").length;
+  const totWc=Object.values(tr).reduce((a,v)=>a+wc(v),0);
+  const openN=probs.filter(p=>p.status==="ouvert").length;
+  const spar=PAR[secId]||[];
+  const getAlt=(id,lg)=>altTr[id+":"+lg]||"";
+  const bSecs=["tous",...[...new Set(BIB.map(e=>e.s))]];
+  const fBib=BIB.filter(e=>(bSec==="tous"||e.s===bSec)&&(bibSecFilt==="tous"||(e.secs&&e.secs.includes(bibSecFilt)))&&(bQ===""||e.full.toLowerCase().includes(bQ.toLowerCase())||e.ref.toLowerCase().includes(bQ.toLowerCase())));
+  const fGT=GT.filter(t=>gQ===""||t.gk.toLowerCase().includes(gQ.toLowerCase())||t.tr.toLowerCase().includes(gQ.toLowerCase()));
+  const srch=useMemo(()=>searchAll(srchQ,tr,co,bn,gl),[srchQ,tr,co,bn,gl]);
+  const concRes=useMemo(()=>{
+    if(!concQ||concQ.length<1)return[];
+    return SECS.map(sec=>{
+      const txt=sec.gr; const q=concQ; const hits=[];
+      let i=txt.indexOf(q);
+      while(i!==-1){hits.push(i);i=txt.indexOf(q,i+q.length);}
+      return hits.length>0?{secId:sec.id,secNum:sec.num,secTitle:sec.title,count:hits.length,positions:hits,gr:txt}:null;
+    }).filter(Boolean);
+  },[concQ]);
+  const fProbs=probs.filter(p=>probFlt==="tous"||(probFlt==="ouvert"&&p.status==="ouvert")||(probFlt==="résolu"&&p.status==="résolu"));
+  const bibUsedSet=useMemo(()=>{
+    const used=new Set();
+    Object.values(co).forEach(c=>{const allText=Object.values(c).join(" ");BIB.forEach(b=>{if(allText.includes(b.ref))used.add(b.ref);});});
+    return used;
+  },[co]);
+  const nav=(id)=>{setSecId(id);setParSrc(0);setTab("texte");};
+  const TABS=[{id:"texte",l:"📖 Texte"},{id:"commentaire",l:"✍ Commentaire"},{id:"ai",l:"🤖 IA"},{id:"concord",l:"🔤 Concordance"},{id:"synopsis",l:"⧉ Synopsis"},{id:"indexloc",l:"📍 Index"},{id:"intro",l:"📝 Introduction"},{id:"glossaire",l:"📚 Glossaire "+glDone+"/"+GT.length},{id:"biblio",l:"🔖 Bibliographie"},{id:"search",l:"🔍 Recherche"},{id:"problems",l:"⚠ Points"+(openN>0?" ("+openN+")":"")},{id:"lecture",l:"📜 Lecture"},{id:"cal",l:"📅 Calendrier"},{id:"bord",l:"📊 Bord"}];
+
+  return(<div style={{minHeight:"100vh",background:"#f8f7f6",display:"flex",flexDirection:"column"}}>
+    {quickP&&(<div style={{position:"fixed",bottom:20,right:20,background:"white",border:"1px solid "+C.RD,borderRadius:8,padding:14,boxShadow:"0 4px 20px rgba(0,0,0,.15)",width:300,zIndex:100}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}><strong style={{fontSize:12,color:C.R}}>⚠ Nouveau point ouvert</strong><button onClick={()=>setQuickP(false)} style={{background:"none",border:"none",cursor:"pointer",fontSize:14,color:"#78716c"}}>✕</button></div>
+      <input value={npt.title} onChange={e=>setNpt(x=>({...x,title:e.target.value}))} placeholder="Titre…" onKeyDown={e=>{if(e.key==="Enter")addP();}} style={{width:"100%",border:"1px solid "+C.RD,borderRadius:5,padding:"5px 8px",fontSize:11,marginBottom:5,boxSizing:"border-box"}}/>
+      <div style={{display:"flex",gap:5,marginBottom:5}}>
+        <select value={npt.secId} onChange={e=>setNpt(x=>({...x,secId:e.target.value}))} style={{flex:1,border:"1px solid "+C.RD,borderRadius:4,padding:"3px 5px",fontSize:10}}>{SECS.map(s=><option key={s.id} value={s.id}>{s.num} — {s.title.slice(0,22)}</option>)}</select>
+        <select value={npt.pri} onChange={e=>setNpt(x=>({...x,pri:e.target.value}))} style={{border:"1px solid "+C.RD,borderRadius:4,padding:"3px 5px",fontSize:10}}>{["haute","normale","basse"].map(x=><option key={x}>{x}</option>)}</select>
+      </div>
+      <select value={npt.type} onChange={e=>setNpt(x=>({...x,type:e.target.value}))} style={{width:"100%",border:"1px solid "+C.RD,borderRadius:4,padding:"3px 5px",fontSize:10,marginBottom:5,boxSizing:"border-box"}}>{["crux philologique","décision terminologique","parallèle à vérifier","question de commentaire","autre"].map(x=><option key={x}>{x}</option>)}</select>
+      <button onClick={addP} style={{width:"100%",background:C.R,color:"white",border:"none",borderRadius:5,padding:6,cursor:"pointer",fontSize:11,fontWeight:"700"}}>Ajouter</button>
+    </div>)}
+
+    <div id="hdr" style={{background:C.DK,color:"white",padding:"7px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
+      <div><strong>Ps.-Plutarque · Περὶ εἱμαρμένης (568A–574F)</strong><span style={{color:"#a8a29e",fontSize:11,marginLeft:10}}>Teubner 1929 · Hani 1980 · De Lacy 1959 · Valgiglio 1964</span></div>
+      <div style={{display:"flex",alignItems:"center",gap:6}}>
+        {saveTxt&&<span style={{color:"#fbbf24",fontSize:11}}>{saveTxt}</span>}
+          <span style={{fontSize:9,color:"#6b7280",padding:"1px 5px",borderRadius:3,background:"rgba(255,255,255,.1)"}}>
+            {typeof window!=="undefined"&&window.storage?"☁ Claude":"💾 Local"}
+          </span>
+        <span style={{color:"#a8a29e",fontSize:11}}><span style={{color:"#4ade80",fontWeight:"bold"}}>{dnCnt}</span>/{SECS.length} · <span style={{color:"#fbbf24"}}>{trCnt}</span> trad. · <span style={{color:"#60a5fa"}}>{totWc}</span>m</span>
+        <button onClick={()=>buildWord(tr,gl,intro)} style={{background:"#57534e",color:"white",border:"none",borderRadius:5,padding:"4px 9px",cursor:"pointer",fontSize:10}}>↓ Travail</button>
+        <button onClick={()=>buildAcad(tr,co,gl,intro)} style={{background:C.A,color:"white",border:"none",borderRadius:5,padding:"4px 9px",cursor:"pointer",fontSize:10,fontWeight:"bold"}}>↓ Académique</button>
+        <button onClick={()=>{setNpt(x=>({...x,secId}));setQuickP(q=>!q);}} style={{background:C.R,color:"white",border:"none",borderRadius:5,padding:"4px 9px",cursor:"pointer",fontSize:10}}>⊕ Point</button>
+          <button onClick={()=>{setKeyInput(apiKey);setShowKeySetup(s=>!s);}}
+            style={{background:apiKey?"#059669":"#78716c",color:"white",border:"none",borderRadius:5,padding:"4px 9px",cursor:"pointer",fontSize:10}}>
+            {apiKey?"🔑 IA OK":"🔑 Config IA"}
+          </button>
+      </div>
+    </div>
+
+    <div id="tabs" style={{display:"flex",borderBottom:"1px solid #e7e5e4",background:"white",flexShrink:0,overflowX:"auto"}}>
+      {TABS.map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{padding:"7px 11px",fontSize:11,fontWeight:500,border:"none",borderBottom:tab===t.id?"3px solid "+C.A:"3px solid transparent",color:tab===t.id?C.A:"#78716c",background:"transparent",cursor:"pointer",flexShrink:0,whiteSpace:"nowrap"}}>{t.l}</button>)}
+    </div>
+
+    {(tab==="texte"||tab==="commentaire")&&(
+      <div id="secnav" style={{background:"white",borderBottom:"1px solid #e7e5e4",padding:"7px 16px",overflowX:"auto",display:"flex",gap:5,alignItems:"center",flexShrink:0}}>
+        <span style={{fontSize:10,color:"#a8a29e",marginRight:3,flexShrink:0}}>§ :</span>
+        {SECS.map(s=>{
+          const active=s.id===secId,done=(st[s.id]||"todo")==="done",hasTr=!!(tr[s.id]||"").trim();
+          const pN=probs.filter(p=>p.secId===s.id&&p.status==="ouvert").length;
+          return(<button key={s.id} onClick={()=>nav(s.id)} style={{padding:"3px 9px",borderRadius:5,fontSize:11,fontWeight:active?"700":"400",border:"1px solid "+(active?C.A:"#e7e5e4"),background:active?C.A:done?"#f0fdf4":hasTr?C.AB:"white",color:active?"white":done?"#15803d":hasTr?C.A:"#44403c",cursor:"pointer",flexShrink:0,position:"relative"}}>
+            {s.num}{hasTr&&!active&&<span style={{marginLeft:2,fontSize:9}}>✓</span>}
+            {pN>0&&<span style={{position:"absolute",top:-5,right:-5,background:C.R,color:"white",borderRadius:"50%",width:12,height:12,fontSize:8,display:"flex",alignItems:"center",justifyContent:"center"}}>{pN}</span>}
+          </button>);
+        })}
+        <div style={{marginLeft:"auto",display:"flex",gap:5,flexShrink:0}}>
+          <button onClick={()=>{const i=SECS.findIndex(s=>s.id===secId);if(i>0)nav(SECS[i-1].id);}} disabled={SECS[0].id===secId} style={{padding:"3px 7px",borderRadius:4,border:"1px solid #e7e5e4",background:"white",cursor:"pointer",fontSize:12,color:SECS[0].id===secId?"#d6d3d1":"#44403c"}}>‹</button>
+          <button onClick={()=>{const i=SECS.findIndex(s=>s.id===secId);if(i<SECS.length-1)nav(SECS[i+1].id);}} disabled={SECS[SECS.length-1].id===secId} style={{padding:"3px 7px",borderRadius:4,border:"1px solid #e7e5e4",background:"white",cursor:"pointer",fontSize:12,color:SECS[SECS.length-1].id===secId?"#d6d3d1":"#44403c"}}>›</button>
+        </div>
+      </div>
+    )}
+
+    {tab==="texte"&&(<div style={{display:"flex",flexDirection:"column",flex:1,overflow:"hidden"}}>
+      <div style={{flex:1,overflowY:"auto"}}>
+        <div style={{background:"white",borderBottom:"2px solid "+C.AD,padding:"7px 16px",display:"flex",alignItems:"center",gap:9}}>
+          <span style={{fontFamily:"monospace",fontSize:10,color:"#a8a29e",background:C.GB,borderRadius:3,padding:"1px 5px"}}>{sec.ref}</span>
+          <strong style={{fontSize:13,flex:1,color:C.DK}}>{sec.num} — {sec.title}</strong>
+          <select value={curSt} onChange={e=>setSt(secId,e.target.value)} style={{fontSize:11,border:"1px solid #e7e5e4",borderRadius:4,padding:"2px 5px",background:"white"}}>
+            {Object.keys(ST).map(k=><option key={k} value={k}>{ST[k].l}</option>)}
+          </select>
+        </div>
+        <div style={{padding:"10px 16px",display:"flex",flexDirection:"column",gap:10}}>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+            <div>
+              <div style={{fontSize:10,fontWeight:"700",textTransform:"uppercase",color:C.G,marginBottom:4}}>① Texte grec · Teubner 1929 · <a href="https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0311" target="_blank" rel="noopener noreferrer" style={{color:C.BL,fontWeight:"400"}}>Perseus →</a></div>
+              <div style={{border:"1px solid "+C.GD,borderRadius:7,overflow:"hidden"}}>
+                <div style={{padding:"10px 12px",fontSize:13,minHeight:170,background:"white"}}><GrText text={sec.gr} appItems={sec.app}/></div>
+                {sec.app.length>0&&(<div style={{borderTop:"1px solid #e7e5e4",background:C.GB,padding:"7px 10px"}}>
+                  <div style={{fontSize:9,fontWeight:"700",color:C.G,textTransform:"uppercase",marginBottom:4}}>Apparatus criticus :</div>
+                  {sec.app.map((a,i)=>{const bg=a.t==="add"?"#bbf7d0":a.t==="del"?"#fecaca":a.t==="lac"?"#fed7aa":"#e9d5ff";const cl=a.t==="add"?"#14532d":a.t==="del"?"#7f1d1d":a.t==="lac"?"#7c2d12":"#4c1d95";
+                    return(<div key={i} style={{display:"flex",gap:6,marginBottom:2}}><span style={{fontSize:8,borderRadius:2,padding:"1px 4px",background:bg,color:cl,flexShrink:0}}>{a.t==="add"?"add.":a.t==="del"?"del.":a.t==="lac"?"***":"†"}</span><span style={{fontSize:9,color:C.G,fontFamily:"monospace"}}>{String(a.w).slice(0,18)}</span><span style={{fontSize:9,color:"#78716c"}}>— {a.n}</span></div>);
+                  })}
+                </div>)}
+              </div>
+            </div>
+            <div>
+              <div style={{display:"flex",alignItems:"center",marginBottom:4}}>
+                <span style={{fontSize:10,fontWeight:"700",textTransform:"uppercase",color:C.BL}}>② Traduction de référence</span>
+                <div style={{display:"flex",gap:2,marginLeft:"auto"}}>{["fr","en","it"].map(l=><button key={l} onClick={()=>setLang(l)} style={{fontSize:9,padding:"2px 6px",border:"1px solid "+(lang===l?C.BL:C.BD),borderRadius:3,background:lang===l?C.BL:"white",color:lang===l?"white":C.BL,cursor:"pointer"}}>{l.toUpperCase()}</button>)}</div>
+              </div>
+              <div style={{border:"1px solid "+C.BD,borderRadius:7,overflow:"hidden",display:"flex",flexDirection:"column"}}>
+                {lang==="fr"
+                    ?<div className="gr" style={{padding:"10px 12px",fontSize:13,lineHeight:1.8,fontStyle:"italic",color:C.DK,minHeight:170,flex:1,background:C.BB}}>{sec.fr}</div>
+                    :<div style={{display:"flex",flexDirection:"column",flex:1}}>
+                      {lang==="en"&&!(getAlt(secId,"en")||"").trim()&&(
+                        <div style={{padding:"6px 10px",background:"#dbeafe",borderBottom:"1px solid "+C.BD,display:"flex",alignItems:"center",gap:6}}>
+                          <span style={{fontSize:9,color:"#1e40af",flex:1}}>Vide · Aller dans Synopsis pour importer le PDF De Lacy en une fois</span>
+                          <button onClick={()=>setTab("synopsis")} style={{fontSize:8,padding:"2px 7px",background:"#1d4ed8",color:"white",border:"none",borderRadius:3,cursor:"pointer",flexShrink:0}}>→ Synopsis</button>
+                        </div>
+                      )}
+                      <textarea value={getAlt(secId,lang)} onChange={e=>setAt(secId,lang,e.target.value)}
+                        placeholder={"Coller la traduction "+(lang==="en"?"De Lacy & Einarson (1959, Loeb)":"Valgiglio (1964)")+" du passage…"}
+                        style={{flex:1,border:"none",padding:"10px 12px",fontSize:13,lineHeight:1.8,resize:"none",outline:"none",background:C.BB,fontFamily:"Georgia,serif",minHeight:lang==="en"&&!(getAlt(secId,"en")||"").trim()?130:170}}/>
+                    </div>}
+                <div style={{background:C.BB,padding:"2px 10px",borderTop:"1px solid "+C.BD,fontSize:9,color:C.BL}}>{lang==="fr"?"Hani 1980 (CUF)":lang==="en"?"De Lacy & Einarson 1959 (Loeb)":"Valgiglio 1964"}</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style={{display:"flex",alignItems:"center",marginBottom:4}}><span style={{fontSize:10,fontWeight:"700",textTransform:"uppercase",color:C.A}}>③ Votre traduction — O. D'Jeranian</span><span style={{fontSize:10,color:C.A,marginLeft:"auto"}}>{wc(tr[secId])} mots · auto-sauvegardé</span></div>
+            <div style={{border:"2px solid "+C.AD,borderRadius:7,overflow:"hidden"}}>
+                  <div style={{background:C.AB,borderBottom:"1px solid "+C.AD,padding:"5px 12px",display:"flex",alignItems:"center",gap:8}}>
+                    <span style={{fontSize:9,color:"#92400e",flex:1,fontStyle:"italic"}}>
+                      {(tr[secId]||"").trim()?(wc(tr[secId])+" mots · auto-sauvegarde"):"Vide · l'IA peut proposer une version de travail a reviser"}
+                    </span>
+                    <button onClick={genTrSuggestion} disabled={trLoad}
+                      style={{fontSize:9,padding:"3px 10px",background:trLoad?"#d6d3d1":C.A,color:"white",border:"none",borderRadius:5,cursor:trLoad?"not-allowed":"pointer",fontWeight:"700",whiteSpace:"nowrap"}}>
+                      {trLoad?"⏳ Generation en cours…":"✨ Suggestion IA"}
+                    </button>
+                  </div>
+                  <textarea value={tr[secId]||""} onChange={e=>setTr(secId,e.target.value)} placeholder="Saisir votre traduction ici…" rows={6} style={{width:"100%",border:"none",padding:"10px 12px",fontSize:13,lineHeight:1.9,resize:"vertical",outline:"none",background:C.AB,fontFamily:"Georgia,serif",boxSizing:"border-box"}}/></div>
+          </div>
+          {sec.app.length>0 && APP_VARIANTS[secId] && APP_VARIANTS[secId].length>0 && (
+            <div style={{border:"1px solid #a78bfa",borderRadius:7,overflow:"hidden"}}>
+              <button onClick={()=>setVarOpen(v=>!v)} style={{width:"100%",background:"#f5f3ff",border:"none",padding:"7px 12px",display:"flex",alignItems:"center",gap:7,cursor:"pointer"}}>
+                <span style={{fontWeight:"700",fontSize:10,textTransform:"uppercase",color:"#6d28d9"}}>⑤ Variantes de traduction selon l'apparatus</span>
+                <span style={{fontSize:9,color:"#78716c",flex:1}}>Impact philologique des corrections d'éditeur sur la traduction</span>
+                <span style={{color:"#6d28d9",fontSize:13}}>{varOpen?"▾":"▸"}</span>
+              </button>
+              {varOpen && (
+                <div style={{background:"white"}}>
+                  {APP_VARIANTS[secId].map((v,i)=>(
+                    <div key={i} style={{borderTop:i>0?"1px solid #f5f5f4":"none",padding:"10px 14px"}}>
+                      <div style={{fontSize:10,fontWeight:"700",color:"#6d28d9",marginBottom:6,display:"flex",gap:6,alignItems:"center"}}>
+                        <span style={{background:"#e9d5ff",padding:"1px 7px",borderRadius:10,fontFamily:"Georgia,serif"}}>{v.w}</span>
+                        <span style={{color:"#78716c",fontWeight:"400",fontStyle:"italic"}}>{v.ed}</span>
+                      </div>
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                        <div>
+                          <div style={{fontSize:9,fontWeight:"700",textTransform:"uppercase",color:"#16a34a",marginBottom:3}}>✓ Avec la conjecture</div>
+                          <div style={{fontFamily:"Georgia,serif",fontSize:11.5,lineHeight:1.7,color:"#1c1917",background:"#f0fdf4",border:"1px solid #86efac",borderRadius:5,padding:"7px 9px"}}>{v.avec}</div>
+                        </div>
+                        <div>
+                          <div style={{fontSize:9,fontWeight:"700",textTransform:"uppercase",color:"#b45309",marginBottom:3}}>× Sans la conjecture (texte des ms.)</div>
+                          <div style={{fontFamily:"Georgia,serif",fontSize:11.5,lineHeight:1.7,color:"#1c1917",background:"#fffbeb",border:"1px solid #fcd34d",borderRadius:5,padding:"7px 9px"}}>{v.sans}</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {(()=>{
+            const secRefs=BIB.filter(e=>e.secs&&e.secs.includes(secId)&&e.prio!=="C").sort((a,b)=>{const p={A:0,B:1,C:2};return(p[a.prio]||2)-(p[b.prio]||2);}).slice(0,8);
+            return secRefs.length>0?(
+              <div style={{border:"1px solid #c4b5fd",borderRadius:7,overflow:"hidden"}}>
+                <div style={{background:"#f5f3ff",padding:"6px 12px",borderBottom:"1px solid #c4b5fd",display:"flex",alignItems:"center",gap:8}}>
+                  <span style={{fontWeight:"700",fontSize:10,textTransform:"uppercase",color:"#6d28d9"}}>&#128218; Lectures pour cette section</span>
+                  <span style={{fontSize:9,color:"#78716c"}}>{secRefs.length} reference(s) cles</span>
+                  <button onClick={()=>{setBibSecFilt(secId);setTab("biblio");}}
+                    style={{marginLeft:"auto",fontSize:9,padding:"1px 7px",background:"#6d28d9",color:"white",border:"none",borderRadius:4,cursor:"pointer"}}>
+                    Voir dans Biblio &#8594;
+                  </button>
+                </div>
+                <div style={{background:"white",padding:"8px 12px",display:"flex",flexDirection:"column",gap:5}}>
+                  {secRefs.map((item,i)=>(
+                    <div key={i} style={{display:"flex",alignItems:"flex-start",gap:8,paddingBottom:i<secRefs.length-1?5:0,borderBottom:i<secRefs.length-1?"1px solid #fafaf9":"none"}}>
+                      <div style={{flex:1}}>
+                        <span style={{fontFamily:"monospace",fontSize:9,fontWeight:"700",color:"#1c1917"}}>{item.ref}</span>
+                        {item.prio==="A"&&<span style={{marginLeft:4,fontSize:7,padding:"0 3px",background:"#fef3c7",color:"#92400e",borderRadius:2}}>A</span>}
+                        <span style={{display:"block",fontSize:9,color:"#78716c",lineHeight:1.3,marginTop:1}}>{item.note||item.full.slice(0,90)+"..."}</span>
+                      </div>
+                      <div style={{display:"flex",gap:3,flexShrink:0}}>
+                        {item.pdfUrl&&<a href={item.pdfUrl} target="_blank" rel="noopener noreferrer"
+                          style={{fontSize:8,padding:"2px 5px",background:"#16a34a",color:"white",borderRadius:3,textDecoration:"none",fontWeight:"700"}}>
+                          &#8595;PDF
+                        </a>}
+                        {item.url&&<a href={item.url} target="_blank" rel="noopener noreferrer"
+                          style={{fontSize:8,padding:"2px 5px",background:"#1d4ed8",color:"white",borderRadius:3,textDecoration:"none"}}>
+                          &#8594;
+                        </a>}
+                        <button onClick={()=>{setAiSec(secId);setTab("ai");}}
+                          style={{fontSize:8,padding:"2px 5px",background:"#7c3aed",color:"white",borderRadius:3,border:"none",cursor:"pointer"}}>
+                          IA
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ):null;
+          })()}
+
+          <div style={{border:"1px solid "+C.TD,borderRadius:7,overflow:"hidden"}}>
+            <button onClick={()=>setParOpen(o=>!o)} style={{width:"100%",background:C.TB,border:"none",padding:"7px 12px",display:"flex",alignItems:"center",gap:7,cursor:"pointer"}}>
+              <span style={{fontWeight:"700",fontSize:10,textTransform:"uppercase",color:C.T}}>④ Textes parallèles</span>
+              {spar.length>0?spar.map((p,i)=><span key={i} style={{fontSize:9,padding:"0 5px",background:"white",border:"1px solid "+C.TD,borderRadius:10,color:C.T}}>{p.src}</span>):<span style={{fontSize:11,color:"#78716c",fontStyle:"italic"}}>Aucun parallèle direct</span>}
+              <span style={{marginLeft:"auto",color:C.T,fontSize:13}}>{parOpen?"▾":"▸"}</span>
+            </button>
+            {parOpen&&spar.length>0&&(<div style={{background:"white"}}>
+              <div style={{display:"flex",borderBottom:"1px solid "+C.TD,background:C.TB,padding:"0 10px",overflowX:"auto"}}>
+                {spar.map((p,i)=><button key={i} onClick={()=>setParSrc(i)} style={{padding:"5px 10px",fontSize:10,fontWeight:parSrc===i?"700":"400",border:"none",borderBottom:parSrc===i?"2px solid "+C.T:"2px solid transparent",color:parSrc===i?C.T:"#78716c",background:"transparent",cursor:"pointer",flexShrink:0,whiteSpace:"nowrap"}}>
+                  {p.src} · <span style={{fontFamily:"monospace"}}>{p.ref}</span>
+                  <span style={{marginLeft:3,fontSize:8,padding:"0 3px",borderRadius:2,background:p.lang==="gr"?"#bbf7d0":p.lang==="la"?"#fef9c3":"#f3f4f6",color:p.lang==="gr"?"#14532d":p.lang==="la"?"#78350f":"#374151"}}>{p.lang==="gr"?"Gr.":p.lang==="la"?"Lat.":"Fr."}</span>
+                </button>)}
+              </div>
+              {spar[parSrc]&&(<div style={{padding:"10px 12px",display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                <div><div style={{fontSize:9,fontWeight:"700",color:C.T,textTransform:"uppercase",marginBottom:3}}>{spar[parSrc].lang==="gr"?"Texte grec":spar[parSrc].lang==="la"?"Texte latin":"Texte"}</div><div className="gr" style={{fontSize:12,lineHeight:1.7,color:C.DK,fontStyle:spar[parSrc].lang==="la"?"italic":"normal",background:"#fafaf9",border:"1px solid #e7e5e4",borderRadius:5,padding:"7px 9px"}}>{spar[parSrc].txt}</div></div>
+                <div><div style={{fontSize:9,fontWeight:"700",color:"#78716c",textTransform:"uppercase",marginBottom:3}}>Traduction française</div><div className="gr" style={{fontSize:12,lineHeight:1.7,color:"#44403c",fontStyle:"italic",background:"#fafaf9",border:"1px solid #e7e5e4",borderRadius:5,padding:"7px 9px",marginBottom:7}}>{spar[parSrc].fr}</div><div style={{fontSize:10,color:"#78716c",background:C.TB,border:"1px solid "+C.TD,borderRadius:5,padding:"5px 8px",lineHeight:1.4}}><strong>Note :</strong> {spar[parSrc].note}</div></div>
+              </div>)}
+            </div>)}
+          </div>
+          <div style={{border:"1px solid "+C.GD,borderRadius:7,overflow:"hidden"}}>
+            <div style={{background:C.GB,padding:"5px 10px",borderBottom:"1px solid "+C.GD,fontSize:9,fontWeight:"700",color:C.G,textTransform:"uppercase"}}>Notes de traduction</div>
+            <textarea value={com.trNote||""} onChange={e=>setCo(secId,"trNote",e.target.value)} placeholder="Choix terminologiques, divergences avec Hani / De Lacy…" rows={2} style={{width:"100%",border:"none",padding:"7px 10px",fontSize:11,lineHeight:1.5,resize:"vertical",outline:"none",background:"white",boxSizing:"border-box"}}/>
+          </div>
+          {sec.refs&&sec.refs.length>0&&(<div style={{border:"1px solid "+C.GD,borderRadius:7,overflow:"hidden"}}>
+            <div style={{background:C.GB,padding:"5px 10px",borderBottom:"1px solid "+C.GD,fontSize:9,fontWeight:"700",color:C.G,textTransform:"uppercase"}}>Littérature secondaire</div>
+            {sec.refs.map((r,i)=>{const entry=BIB.find(b=>b.ref===r||b.ref.startsWith(r.split(" ").slice(0,2).join(" ")));return(<div key={i} style={{borderTop:i>0?"1px solid #f5f5f4":"none",padding:"5px 10px",display:"flex",gap:7}}><span style={{flexShrink:0,fontSize:9,padding:"1px 5px",borderRadius:3,fontFamily:"monospace",background:r.includes("D'Jeranian")?"#fef3c7":r.includes("Opsomer")?"#dbeafe":"#f5f5f4",color:r.includes("D'Jeranian")?"#92400e":r.includes("Opsomer")?"#1e40af":"#57534e"}}>{r.split(" ").slice(0,2).join(" ")}</span><span style={{fontSize:10,color:"#78716c"}}>{entry?(entry.note||entry.full.slice(0,80)+"…"):r}{entry&&entry.url&&<span> · <a href={entry.url} target="_blank" rel="noopener noreferrer" style={{color:C.BL}}>Accès</a></span>}</span></div>);})}
+          </div>)}
+        </div>
+      </div>
+    </div>)}
+
+    {tab==="commentaire"&&(<div style={{display:"flex",flexDirection:"column",flex:1,overflow:"hidden"}}>
+      <div style={{flex:1,overflowY:"auto",padding:14}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+          <div><span style={{fontFamily:"monospace",fontSize:10,color:"#a8a29e"}}>{sec.ref} · </span><strong style={{fontSize:13}}>{sec.num} — {sec.title}</strong></div>
+          <select value={curSt} onChange={e=>setSt(secId,e.target.value)} style={{fontSize:10,border:"1px solid #e7e5e4",borderRadius:4,padding:"2px 5px",background:"white"}}>{Object.keys(ST).map(k=><option key={k} value={k}>{ST[k].l}</option>)}</select>
+        </div>
+        {[{f:"textuel",l:"1. Notes textuelles & philologiques",bc:C.GD,bg:"white",lc:C.G,ph:"Variantes, conjectures, problèmes d'édition…",r:4},{f:"doctrinal",l:"2. Commentaire doctrinal",bc:C.AD,bg:C.AB,lc:C.A,ph:"Analyse philosophique : position du Ps.-Plutarque, originalité médio-platonicienne, rapport au stoïcisme chrysippéen, à Alexandre, à Plotin…",r:9},{f:"paralleles",l:"3. Notes sur les textes parallèles",bc:C.TD,bg:C.TB,lc:C.T,ph:"Alcinoos 26 · Apulée I.12 · Calcidius §§142–190 · Némésius 35–43 · Alexandre De Fato…",r:5},{f:"biblio",l:"4. Notes bibliographiques",bc:C.PD,bg:C.PB,lc:C.P,ph:"Gercke (1886) · Sharples (1978) · Opsomer (2014) · D'Jeranian 2024/2025…",r:3},{f:"divers",l:"5. Notes & idées",bc:C.GD,bg:"white",lc:C.G,ph:"Connexions avec Vrin 2023 et BL 2026, questions ouvertes…",r:3}].map(item=>(
+          <div key={item.f} style={{border:"1px solid "+item.bc,borderRadius:7,overflow:"hidden",marginBottom:8}}>
+            <div style={{background:item.bg,padding:"5px 10px",borderBottom:"1px solid "+item.bc,display:"flex",alignItems:"center",gap:8}}>
+              <span style={{fontSize:9,fontWeight:"700",textTransform:"uppercase",color:item.lc,flex:1}}>{item.l}</span>
+              <button onClick={()=>genCoSuggestion(item.f)} disabled={!!coLoad[item.f]}
+                style={{fontSize:8,padding:"2px 8px",background:coLoad[item.f]?"#d6d3d1":C.P,color:"white",border:"none",borderRadius:4,cursor:coLoad[item.f]?"not-allowed":"pointer",whiteSpace:"nowrap",flexShrink:0}}>
+                {coLoad[item.f]?"⏳…":"✨ Suggestion IA"}
+              </button>
+            </div>
+            <textarea value={com[item.f]||""} onChange={e=>setCo(secId,item.f,e.target.value)} placeholder={item.ph} rows={item.r} style={{width:"100%",border:"none",padding:9,fontSize:12,lineHeight:1.6,resize:"vertical",outline:"none",background:item.bg,boxSizing:"border-box"}}/>
+          </div>
+        ))}
+      </div>
+    </div>)}
+
+    {tab==="ai"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:860,margin:"0 auto"}}>
+        <h2 style={{fontSize:14,fontWeight:"700",margin:"0 0 4px"}}>🤖 Commentaire assisté par IA</h2>
+        <p style={{fontSize:10,color:"#78716c",marginBottom:10}}>Uploadez un PDF depuis la bibliographie ou collez le texte d'un article · Claude pré-rédige le commentaire de la section choisie</p>
+        <div style={{marginBottom:10}}>
+          <div style={{background:"#f5f3ff",border:"1px solid #c4b5fd",borderRadius:6,padding:"7px 10px",marginBottom:8}}><div style={{fontSize:9,fontWeight:"700",color:"#6d28d9",marginBottom:3}}>📚 Workflow</div><div style={{fontSize:9,color:"#44403c",lineHeight:1.5}}>Depuis <strong>Texte</strong> : panneau Lectures → bouton IA | Depuis <strong>Biblio</strong> : bouton Analyser avec IA<br/>Ordre : Opsomer 2014 → Algra 2014 → Vimercati 2020 → Sharples 1978</div></div><div style={{fontSize:10,color:"#78716c",marginBottom:5}}>Coller le texte de l'article ici (Ctrl+A → Ctrl+C dans le PDF) :</div>
+          <textarea value={aiTxt} onChange={e=>setAiTxt(e.target.value)} placeholder="Coller ici le texte de l'article ou du chapitre (ex. : Opsomer 2014 pp. 131–154, Sharples 1978, Gercke 1886…)" rows={10} style={{width:"100%",border:"1px solid "+C.PD,borderRadius:6,padding:"8px 10px",fontSize:11,lineHeight:1.5,resize:"vertical",outline:"none",background:C.PB,boxSizing:"border-box"}}/>
+          <div style={{fontSize:9,color:"#a8a29e",marginTop:3}}>{aiTxt.length} caractères</div>
+        </div>
+        <button onClick={genAI}
+          disabled={aiLoad||aiTxt.trim().length<50}
+          style={{width:"100%",background:aiTxt.trim().length>=50?C.P:"#d6d3d1",color:"white",border:"none",borderRadius:7,padding:10,cursor:aiTxt.trim().length>=50?"pointer":"not-allowed",fontSize:13,fontWeight:"700",marginBottom:10}}>
+          {aiLoad?"⏳ Analyse en cours (30–60 secondes)…":("🤖 Générer le commentaire")}
+        </button>
+        {aiErr&&(<div style={{background:C.RB,border:"1px solid "+C.RD,borderRadius:7,padding:10,fontSize:11,color:C.R,marginBottom:10}}><strong>Erreur :</strong> {aiErr}</div>)}
+        {aiRes&&(<div style={{border:"1px solid "+C.PD,borderRadius:8,overflow:"hidden"}}>
+          <div style={{background:C.PB,padding:"8px 14px",borderBottom:"1px solid "+C.PD,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <strong style={{fontSize:12,color:C.P}}>Commentaire IA — {(SECS.find(s=>s.id===aiSec)||{}).num}</strong>
+            <button onClick={intAI} style={{background:aiInt?"#16a34a":C.P,color:"white",border:"none",borderRadius:5,padding:"4px 10px",cursor:"pointer",fontSize:10,fontWeight:"bold"}}>{aiInt?"✓ Intégré !":"→ Intégrer dans le commentaire"}</button>
+          </div>
+          <div style={{padding:14,background:"white",maxHeight:500,overflowY:"auto"}}>
+            {aiRes.split("\n").map((line,i)=>{
+              if(line.startsWith("## "))return<h3 key={i} style={{fontSize:12,fontWeight:"700",color:C.P,textTransform:"uppercase",margin:"12px 0 4px"}}>{line.replace("## ","")}</h3>;
+              if(!line.trim())return<div key={i} style={{height:6}}/>;
+              return<p key={i} style={{fontSize:11,lineHeight:1.6,margin:"2px 0",color:C.DK}}>{line}</p>;
+            })}
+          </div>
+          {!aiInt&&<div style={{background:C.PB,padding:"7px 14px",borderTop:"1px solid "+C.PD,fontSize:9,color:"#78716c"}}>⚠ Vérifiez et amendez ce commentaire avant de l'intégrer.</div>}
+        </div>)}
+      </div>
+    </div>)}
+
+    {tab==="intro"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:800,margin:"0 auto"}}>
+        <h2 style={{fontSize:14,fontWeight:"700",marginBottom:4}}>📝 Introduction générale</h2>
+        <p style={{fontSize:10,color:"#78716c",marginBottom:14}}>Cinq sections · Sauvegarde automatique · Exportées dans le Word académique</p>
+        {INTRO_SECS.map(is=>(<div key={is.id} style={{border:"1px solid "+C.GD,borderRadius:7,overflow:"hidden",marginBottom:10}}>
+          <div style={{background:C.GB,padding:"7px 12px",borderBottom:"1px solid "+C.GD,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <span style={{fontSize:12,fontWeight:"700",color:C.DK}}>{is.label}</span>
+            <span style={{fontSize:9,color:"#a8a29e"}}>{wc(intro[is.id])} mots</span>
+          </div>
+          <div style={{padding:"6px 10px",fontSize:9,color:"#a8a29e",fontStyle:"italic",borderBottom:"1px solid #f5f5f4"}}>{is.ph}</div>
+          <textarea value={intro[is.id]||""} onChange={e=>setIn(is.id,e.target.value)} placeholder="Rédiger ici…" rows={8} style={{width:"100%",border:"none",padding:"10px 12px",fontSize:12,lineHeight:1.6,resize:"vertical",outline:"none",background:"white",boxSizing:"border-box"}}/>
+        </div>))}
+      </div>
+    </div>)}
+
+    {tab==="glossaire"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:920,margin:"0 auto"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+          <div><h2 style={{fontSize:14,fontWeight:"700",margin:0}}>📚 Glossaire terminologique</h2><p style={{fontSize:10,color:"#78716c",marginTop:2}}>Arrêtez vos traductions avant de commencer · exportés dans le Word académique</p></div>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <button onClick={()=>setCohRep(checkCoh(tr,gl))} style={{fontSize:10,padding:"5px 9px",background:C.BL,color:"white",border:"none",borderRadius:5,cursor:"pointer"}}>Vérifier cohérence</button>
+            <div style={{textAlign:"right"}}><div style={{fontSize:22,fontWeight:"700",color:C.A}}>{glDone}</div><div style={{fontSize:9,color:"#a8a29e"}}>/ {GT.length}</div></div>
+          </div>
+        </div>
+        <div style={{height:5,background:"#e7e5e4",borderRadius:3,marginBottom:10}}><div style={{height:5,background:C.A,borderRadius:3,width:(glDone/GT.length*100)+"%"}}/></div>
+        {cohRep!==null&&(<div style={{border:"1px solid "+(cohRep.length===0?"#86efac":C.RD),background:cohRep.length===0?"#f0fdf4":C.RB,borderRadius:7,padding:10,marginBottom:10}}>
+          <div style={{fontWeight:"700",color:cohRep.length===0?"#15803d":C.R,marginBottom:4,fontSize:11}}>{cohRep.length===0?"✓ Aucune incohérence terminologique.":"⚠ "+cohRep.length+" incohérence(s) :"}</div>
+          {cohRep.map((iss,i)=><div key={i} style={{fontSize:10,color:C.R,marginBottom:2}}><button onClick={()=>nav(iss.secId)} style={{background:"none",border:"none",cursor:"pointer",color:C.A,fontWeight:"700",padding:0}}>{iss.secNum}</button>{" · "}<em style={{fontFamily:"Georgia,serif"}}>{iss.term}</em>{" → «"+iss.chosen+"» mais trouvé «"}<strong>{iss.found}</strong>{"»"}</div>)}
+          <button onClick={()=>setCohRep(null)} style={{fontSize:9,color:"#78716c",background:"none",border:"none",cursor:"pointer",marginTop:4}}>✕ Fermer</button>
+        </div>)}
+        <input value={gQ} onChange={e=>setGQ(e.target.value)} placeholder="Rechercher un terme…" style={{width:"100%",border:"1px solid #e7e5e4",borderRadius:5,padding:"6px 10px",fontSize:11,marginBottom:10,outline:"none",boxSizing:"border-box"}}/>
+        {fGT.map(t=>{const g=gl[t.id]||{},def=!!g.chosen;return(<div key={t.id} style={{border:"1px solid "+(def?C.AD:C.GD),borderRadius:7,background:def?C.AB:"white",marginBottom:6}}>
+          <div style={{padding:"9px 12px",display:"flex",gap:10,alignItems:"flex-start"}}>
+            <div style={{flexShrink:0,minWidth:125}}><div className="gr" style={{fontSize:14,color:C.DK}}>{t.gk}</div><div style={{fontFamily:"monospace",fontSize:9,color:"#a8a29e",marginTop:1}}>{t.tr}</div><div style={{fontSize:9,color:"#a8a29e",fontStyle:"italic",marginTop:2,lineHeight:1.3}}>{t.ctx}</div></div>
+            <div style={{flex:1}}>
+              <div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:5}}>
+                {t.opts.map(opt=><button key={opt} onClick={()=>setGl(t.id,"chosen",g.chosen===opt?"":opt)} style={{fontSize:10,padding:"3px 8px",borderRadius:10,border:"1px solid "+(g.chosen===opt?C.A:"#d6d3d1"),background:g.chosen===opt?C.A:"white",color:g.chosen===opt?"white":"#44403c",cursor:"pointer"}}>{opt}</button>)}
+                <input value={g.chosen&&!t.opts.includes(g.chosen)?g.chosen:""} onChange={e=>setGl(t.id,"chosen",e.target.value)} placeholder="Autre…" style={{fontSize:10,padding:"3px 7px",border:"1px dashed #a8a29e",borderRadius:10,outline:"none",width:80}}/>
+              </div>
+              <div style={{fontSize:9,color:"#78716c",fontStyle:"italic",lineHeight:1.4,marginBottom:4}}>{t.note}</div>
+              <textarea value={g.notes||""} onChange={e=>setGl(t.id,"notes",e.target.value)} placeholder="Justification…" rows={2} style={{width:"100%",border:"1px solid #e7e5e4",borderRadius:4,padding:5,fontSize:9,resize:"none",outline:"none",background:"#fafaf9",boxSizing:"border-box"}}/>
+            </div>
+            {def&&<div style={{fontSize:18,color:"#16a34a",flexShrink:0}}>✓</div>}
+          </div>
+        </div>);})}
+      </div>
+    </div>)}
+
+            {tab==="biblio"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:820,margin:"0 auto"}}>
+        <div style={{display:"flex",gap:6,marginBottom:8,alignItems:"center"}}>
+          <input value={bQ} onChange={e=>setBQ(e.target.value)} placeholder="Rechercher dans la bibliographie..."
+            style={{flex:1,border:"1px solid #e7e5e4",borderRadius:5,padding:"6px 10px",fontSize:11,outline:"none"}}/>
+          <span style={{fontSize:9,color:"#a8a29e",flexShrink:0}}>{fBib.length}/{BIB.length}</span>
+        </div>
+        <div style={{display:"flex",gap:3,flexWrap:"wrap",marginBottom:6,borderBottom:"1px solid #f5f5f4",paddingBottom:6}}>
+          <span style={{fontSize:9,color:"#a8a29e",alignSelf:"center",marginRight:3}}>Par section :</span>
+          {["tous",...SECS.map(s=>s.id)].map(sid=>{
+            const lbl=sid==="tous"?"Toutes":( SECS.find(s=>s.id===sid)||{}).num||sid;
+            const cnt=sid==="tous"?BIB.length:BIB.filter(e=>e.secs&&e.secs.includes(sid)).length;
+            if(cnt===0)return null;
+            return(<button key={sid} onClick={()=>setBibSecFilt(sid)}
+              style={{padding:"2px 7px",borderRadius:4,fontSize:9,border:"none",cursor:"pointer",background:bibSecFilt===sid?C.A:"#f5f5f4",color:bibSecFilt===sid?"white":"#57534e"}}>
+              {lbl}{sid!=="tous"&&<span style={{marginLeft:2,fontSize:8,opacity:.7}}>({cnt})</span>}
+            </button>);
+          })}
+        </div>
+        <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:12}}>
+          {bSecs.map(s=>(
+            <button key={s} onClick={()=>setBSec(s)}
+              style={{padding:"2px 8px",borderRadius:4,fontSize:9,fontFamily:"monospace",border:"none",cursor:"pointer",background:bSec===s?C.DK:"#f5f5f4",color:bSec===s?"white":"#57534e"}}>
+              {s==="tous"?"Toutes":s}
+            </button>
+          ))}
+        </div>
+        {[...new Set(fBib.map(e=>e.s))].map(s=>{
+          const items=fBib.filter(e=>e.s===s);
+          if(!items.length)return null;
+          return(
+            <div key={s} style={{marginBottom:18}}>
+              <h3 style={{fontSize:10,fontWeight:"700",textTransform:"uppercase",color:C.G,borderLeft:"3px solid "+C.A,paddingLeft:7,marginBottom:6}}>{s}</h3>
+              <div style={{display:"flex",flexDirection:"column",gap:5}}>
+                {items.map((item,i)=>(
+                  <div key={i} style={{border:"1px solid "+(item.prio==="A"?"#93c5fd":C.GD),borderRadius:6,padding:9,background:item.prio==="A"?C.BB:"white"}}>
+                    <div style={{display:"flex",alignItems:"center",gap:4,marginBottom:4,flexWrap:"wrap"}}>
+                      <span style={{fontFamily:"monospace",fontSize:10,fontWeight:"700",color:C.DK}}>{item.ref}</span>
+                      {item.ref==="Opsomer 2014"&&<span style={{fontSize:8,padding:"0 3px",background:"#bfdbfe",color:"#1e40af",borderRadius:2}}>&#11088;</span>}
+                      {item.prio==="A"&&item.ref!=="Opsomer 2014"&&<span style={{fontSize:8,padding:"0 3px",background:"#fef3c7",color:"#92400e",borderRadius:2}}>priorite</span>}
+                      {bibUsedSet.has(item.ref)&&<span style={{fontSize:8,padding:"0 3px",background:"#d1fae5",color:"#065f46",borderRadius:2}}>✓ cite</span>}
+                      {(item.secs||[]).map((sid,si)=>{
+                        const secN=(SECS.find(x=>x.id===sid)||{}).num||sid;
+                        return(<span key={si} onClick={()=>nav(sid)} style={{fontSize:8,padding:"0 4px",background:C.AB,color:C.A,borderRadius:10,cursor:"pointer",border:"1px solid "+C.AD}}>{secN}</span>);
+                      })}
+                      <button onClick={()=>{setAiSec((item.secs&&item.secs[0])||aiSec);setTab("ai");}}
+                        style={{marginLeft:"auto",background:C.P,color:"white",border:"none",borderRadius:5,padding:"2px 8px",cursor:"pointer",fontSize:9,fontWeight:"700"}}>
+                        Analyser avec IA
+                      </button>
+                    </div>
+                    <p style={{fontSize:10,color:"#44403c",lineHeight:1.4,margin:0}}>{item.full}</p>
+                    {item.note&&<p style={{fontSize:9,color:"#78716c",fontStyle:"italic",margin:"2px 0 0",borderLeft:"2px solid "+C.AD,paddingLeft:5}}>{item.note}</p>}
+                    <div style={{display:"flex",gap:5,marginTop:5,flexWrap:"wrap"}}>
+                      {item.pdfUrl&&<a href={item.pdfUrl} target="_blank" rel="noopener noreferrer"
+                        style={{fontSize:9,padding:"2px 7px",background:"#16a34a",color:"white",borderRadius:4,textDecoration:"none",fontWeight:"700",flexShrink:0}}>
+                        &#8595; PDF
+                      </a>}
+                      {item.url&&!item.pdfUrl&&<a href={item.url} target="_blank" rel="noopener noreferrer"
+                        style={{fontSize:9,padding:"2px 7px",background:C.BL,color:"white",borderRadius:4,textDecoration:"none",flexShrink:0}}>
+                        &#8594; Acces
+                      </a>}
+                      {item.url&&item.pdfUrl&&<a href={item.url} target="_blank" rel="noopener noreferrer"
+                        style={{fontSize:9,padding:"2px 7px",background:C.BL,color:"white",borderRadius:4,textDecoration:"none",flexShrink:0}}>
+                        &#8594; Page
+                      </a>}
+                      <a href={"https://scholar.google.com/scholar?q="+encodeURIComponent(item.ref.replace(/[^a-zA-Z0-9 ]/g," ")+" "+item.full.slice(0,60))} target="_blank" rel="noopener noreferrer"
+                        style={{fontSize:9,padding:"2px 7px",background:"#f5f5f4",color:C.G,borderRadius:4,textDecoration:"none",border:"1px solid #d6d3d1",flexShrink:0}}>
+                        &#128269; Scholar
+                      </a>
+                    </div>
+                    <div style={{marginTop:4}}>
+                      <button onClick={()=>setOpenBN(p=>({...p,[item.ref]:!p[item.ref]}))} style={{fontSize:9,color:"#78716c",background:"none",border:"none",cursor:"pointer",padding:0}}>
+                        {openBN[item.ref]?"v":">"} Fiche de lecture{bn[item.ref]?" *":""}
+                      </button>
+                      {openBN[item.ref]&&<textarea value={bn[item.ref]||""} onChange={e=>setBn(item.ref,e.target.value)} placeholder="Notes de lecture, citations..." rows={3} style={{display:"block",width:"100%",marginTop:3,border:"1px solid "+C.AD,background:C.AB,borderRadius:4,padding:5,fontSize:9,resize:"vertical",outline:"none",boxSizing:"border-box"}}/>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>)}
+
+    {tab==="search"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:800,margin:"0 auto"}}>
+        <h2 style={{fontSize:14,fontWeight:"700",marginBottom:4}}>🔍 Recherche globale</h2>
+        <p style={{fontSize:10,color:"#78716c",marginBottom:10}}>Fouille : traductions, commentaires, fiches de lecture, notes de glossaire</p>
+        <input value={srchQ} onChange={e=>setSrchQ(e.target.value)} placeholder="Taper un mot-clé, un terme grec, une référence…" autoFocus style={{width:"100%",border:"2px solid "+C.A,borderRadius:7,padding:"9px 13px",fontSize:13,outline:"none",boxSizing:"border-box",marginBottom:12}}/>
+        {srchQ.length>=2&&(<div>
+          <div style={{fontSize:10,color:"#78716c",marginBottom:8}}>{srch.length} résultat(s) pour «{srchQ}»</div>
+          {srch.length===0?<div style={{textAlign:"center",color:"#a8a29e",fontSize:12,padding:30}}>Aucun résultat.</div>:srch.map((r,i)=>(
+            <div key={i} onClick={()=>{if(r.secId)setSecId(r.secId);setTab(r.tab);}} style={{border:"1px solid #e7e5e4",borderRadius:7,padding:10,cursor:"pointer",background:"white",marginBottom:5}}>
+              <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:4}}><span style={{fontWeight:"700",fontSize:11,color:C.A}}>{r.secNum}</span><span style={{fontSize:11,color:"#44403c"}}>{r.secTitle}</span><span style={{fontSize:9,padding:"1px 6px",background:"#f5f5f4",color:C.G,borderRadius:10,marginLeft:"auto"}}>{r.field}</span></div>
+              <div style={{fontSize:11,color:"#57534e",lineHeight:1.5,fontFamily:"Georgia,serif"}}><HLText text={r.excerpt} q={srchQ}/></div>
+            </div>
+          ))}
+        </div>)}
+        {srchQ.length>0&&srchQ.length<2&&<div style={{fontSize:11,color:"#a8a29e",textAlign:"center",padding:20}}>Saisir au moins 2 caractères…</div>}
+        {srchQ.length===0&&<div style={{fontSize:11,color:"#a8a29e",textAlign:"center",padding:30}}>Commencer à taper pour lancer la recherche.</div>}
+      </div>
+    </div>)}
+
+    {tab==="problems"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:860,margin:"0 auto"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10}}>
+          <div><h2 style={{fontSize:14,fontWeight:"700",margin:0}}>⚠ Points ouverts</h2><p style={{fontSize:10,color:"#78716c",marginTop:2}}>Crux, décisions terminologiques, parallèles à vérifier, questions de commentaire</p></div>
+          <div style={{textAlign:"right"}}><div style={{fontSize:22,fontWeight:"700",color:C.R}}>{openN}</div><div style={{fontSize:9,color:"#a8a29e"}}>ouvert(s)</div></div>
+        </div>
+        <div style={{border:"1px solid "+C.RD,borderRadius:7,padding:12,background:C.RB,marginBottom:12}}>
+          <div style={{fontSize:10,fontWeight:"700",color:C.R,textTransform:"uppercase",marginBottom:7}}>Nouveau point ouvert</div>
+          <input value={npt.title} onChange={e=>setNpt(x=>({...x,title:e.target.value}))} placeholder="Titre du problème…" onKeyDown={e=>{if(e.key==="Enter")addP();}} style={{width:"100%",border:"1px solid "+C.RD,borderRadius:5,padding:"5px 8px",fontSize:11,marginBottom:5,boxSizing:"border-box",outline:"none"}}/>
+          <div style={{display:"flex",gap:5,marginBottom:5}}>
+            <select value={npt.secId} onChange={e=>setNpt(x=>({...x,secId:e.target.value}))} style={{flex:1,border:"1px solid "+C.RD,borderRadius:4,padding:"3px 5px",fontSize:10}}>{SECS.map(s=><option key={s.id} value={s.id}>{s.num} — {s.title.slice(0,30)}</option>)}</select>
+            <select value={npt.pri} onChange={e=>setNpt(x=>({...x,pri:e.target.value}))} style={{border:"1px solid "+C.RD,borderRadius:4,padding:"3px 5px",fontSize:10}}>{["haute","normale","basse"].map(x=><option key={x}>{x}</option>)}</select>
+          </div>
+          <select value={npt.type} onChange={e=>setNpt(x=>({...x,type:e.target.value}))} style={{width:"100%",border:"1px solid "+C.RD,borderRadius:4,padding:"3px 5px",fontSize:10,marginBottom:5,boxSizing:"border-box"}}>{["crux philologique","décision terminologique","parallèle à vérifier","question de commentaire","autre"].map(x=><option key={x}>{x}</option>)}</select>
+          <textarea value={npt.notes} onChange={e=>setNpt(x=>({...x,notes:e.target.value}))} placeholder="Notes…" rows={2} style={{width:"100%",border:"1px solid "+C.RD,borderRadius:4,padding:"4px 6px",fontSize:10,resize:"none",marginBottom:7,boxSizing:"border-box",outline:"none"}}/>
+          <button onClick={addP} disabled={!npt.title.trim()} style={{background:npt.title.trim()?C.R:"#d6d3d1",color:"white",border:"none",borderRadius:5,padding:"6px 14px",cursor:npt.title.trim()?"pointer":"not-allowed",fontSize:11,fontWeight:"700"}}>Ajouter</button>
+        </div>
+        <div style={{display:"flex",gap:5,marginBottom:10}}>{["tous","ouvert","résolu"].map(f=><button key={f} onClick={()=>setProbFlt(f)} style={{padding:"3px 10px",borderRadius:4,fontSize:10,border:"none",cursor:"pointer",background:probFlt===f?C.DK:"#f5f5f4",color:probFlt===f?"white":"#57534e"}}>{f==="tous"?"Tous":f==="ouvert"?"Ouverts":"Résolus"}</button>)}<span style={{fontSize:10,color:"#a8a29e",alignSelf:"center"}}>{fProbs.length} point(s)</span></div>
+        {fProbs.length===0&&<div style={{textAlign:"center",color:"#a8a29e",fontSize:11,padding:20}}>Aucun point pour l'instant.</div>}
+        {fProbs.slice().sort((a,b)=>{if(a.status!==b.status)return a.status==="résolu"?1:-1;const pr={haute:0,normale:1,basse:2};return(pr[a.pri]||1)-(pr[b.pri]||1);}).map(p=>{
+          const ps=SECS.find(s=>s.id===p.secId),res=p.status==="résolu";
+          return(<div key={p.id} style={{border:"1px solid "+(res?"#e7e5e4":p.pri==="haute"?C.RD:"#e7e5e4"),borderRadius:7,padding:10,background:res?"#fafaf9":p.pri==="haute"?C.RB:"white",opacity:res?.65:1,marginBottom:5}}>
+            <div style={{display:"flex",alignItems:"center",gap:7}}>
+              <button onClick={()=>togP(p.id)} style={{flexShrink:0,width:18,height:18,borderRadius:"50%",border:"2px solid "+(res?"#16a34a":C.R),background:res?"#16a34a":"white",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:res?"white":"transparent"}}>✓</button>
+              <div style={{flex:1}}>
+                <div style={{display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}>
+                  <span style={{fontWeight:"700",fontSize:11,color:res?"#a8a29e":C.DK,textDecoration:res?"line-through":"none"}}>{p.title}</span>
+                  <span style={{fontSize:8,padding:"0 4px",borderRadius:10,background:p.pri==="haute"?C.RB:C.AB,color:p.pri==="haute"?C.R:C.A,border:"1px solid "+(p.pri==="haute"?C.RD:C.AD)}}>{p.pri}</span>
+                  <span style={{fontSize:8,padding:"0 4px",background:"#f5f5f4",color:C.G,borderRadius:10}}>{p.type}</span>
+                  {ps&&<span onClick={()=>nav(p.secId)} style={{fontSize:8,padding:"0 4px",background:C.AB,color:C.A,borderRadius:10,cursor:"pointer",border:"1px solid "+C.AD}}>{ps.num}</span>}
+                  <span style={{fontSize:8,color:"#a8a29e",marginLeft:"auto"}}>{p.created}</span>
+                </div>
+                {p.notes&&<div style={{fontSize:10,color:"#78716c",marginTop:2,lineHeight:1.4}}>{p.notes}</div>}
+              </div>
+              <button onClick={()=>delP(p.id)} style={{flexShrink:0,background:"none",border:"none",cursor:"pointer",fontSize:13,color:"#d6d3d1"}}>✕</button>
+            </div>
+          </div>);
+        })}
+      </div>
+    </div>)}
+
+
+    {tab==="concord"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:900,margin:"0 auto"}}>
+        <h2 style={{fontSize:14,fontWeight:"700",marginBottom:4}}>🔤 Concordance grecque</h2>
+        <p style={{fontSize:10,color:"#78716c",marginBottom:12}}>Recherche de tout terme grec dans les 10 sections du texte Teubner 1929</p>
+        <input value={concQ} onChange={e=>setConcQ(e.target.value)} autoFocus
+          placeholder="Terme grec (ex: εἱμαρμένη, ἐφ' ἡμῖν, δυνατόν, πρόνοια, ὑπόθεσιν...)"
+          style={{width:"100%",border:"2px solid "+C.A,borderRadius:7,padding:"9px 13px",fontSize:13,outline:"none",boxSizing:"border-box",fontFamily:"Georgia,serif",marginBottom:12}}/>
+        {concQ.length>0&&(<div style={{fontSize:10,color:"#78716c",marginBottom:8}}>
+          {concRes.length===0?"Aucune occurrence.":concRes.reduce((a,r)=>a+r.count,0)+" occurrence(s) dans "+concRes.length+" section(s)"}
+        </div>)}
+        {concRes.length>0&&(<div style={{marginBottom:10}}>
+          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+            {concRes.map(r=>(
+              <div key={r.secId} onClick={()=>nav(r.secId)}
+                style={{padding:"3px 10px",borderRadius:20,fontSize:10,cursor:"pointer",background:C.A,color:"white",fontWeight:"700"}}>
+                {r.secNum} <span style={{fontSize:9,opacity:.8}}>×{r.count}</span>
+              </div>
+            ))}
+          </div>
+          {concRes.map(r=>{
+            const parts=[]; let txt=r.gr,last=0,q=concQ;
+            r.positions.forEach(pos=>{
+              if(pos>last)parts.push({t:txt.slice(last,pos),hi:false});
+              parts.push({t:txt.slice(pos,pos+q.length),hi:true});
+              last=pos+q.length;
+            });
+            if(last<txt.length)parts.push({t:txt.slice(last),hi:false});
+            return(
+              <div key={r.secId} style={{border:"1px solid "+C.AD,borderRadius:7,overflow:"hidden",marginBottom:8}}>
+                <div style={{background:C.AB,padding:"5px 12px",borderBottom:"1px solid "+C.AD,display:"flex",alignItems:"center",gap:8}}>
+                  <span style={{fontWeight:"700",fontSize:11,color:C.A}}>{r.secNum} — {r.secTitle}</span>
+                  <span style={{fontSize:9,background:C.A,color:"white",borderRadius:10,padding:"0 6px"}}>{r.count} occurrence(s)</span>
+                  <button onClick={()=>nav(r.secId)} style={{marginLeft:"auto",fontSize:9,background:C.A,color:"white",border:"none",borderRadius:4,padding:"2px 7px",cursor:"pointer"}}>→ Aller</button>
+                </div>
+                <div style={{padding:"9px 12px",fontFamily:"Georgia,serif",fontSize:12,lineHeight:1.9,whiteSpace:"pre-wrap",color:C.DK}}>
+                  {parts.map((p,i)=>p.hi?<mark key={i} style={{background:"#fef08a",borderRadius:2,fontWeight:"700"}}>{p.t}</mark>:<span key={i}>{p.t}</span>)}
+                </div>
+              </div>
+            );
+          })}
+        </div>)}
+        {concQ.length===0&&(<div style={{textAlign:"center",color:"#a8a29e",padding:40}}>
+          <div style={{fontSize:32,marginBottom:8}}>🔤</div>
+          <div style={{fontSize:12}}>Taper un terme grec pour localiser toutes ses occurrences dans le texte Teubner.</div>
+          <div style={{fontSize:10,marginTop:8,color:"#d6d3d1"}}>Exemples : εἱμαρμένη · τὸ ἐφ' ἡμῖν · δυνατόν · ἐνδεχόμενον · πρόνοια · ὑπόθεσιν · αἰτία</div>
+        </div>)}
+      </div>
+    </div>)}
+
+    {tab==="synopsis"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:"100%",margin:"0 auto"}}>
+        {showKeySetup&&(
+      <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <div style={{background:"white",borderRadius:12,padding:24,width:480,maxWidth:"90vw",boxShadow:"0 8px 40px rgba(0,0,0,.3)"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+            <strong style={{fontSize:15}}>🔑 Clé API Anthropic</strong>
+            <button onClick={()=>setShowKeySetup(false)} style={{background:"none",border:"none",cursor:"pointer",fontSize:18,color:"#78716c"}}>✕</button>
+          </div>
+          <p style={{fontSize:11,color:"#57534e",lineHeight:1.6,marginBottom:12}}>
+            Les fonctionnalités IA (suggestion de traduction, pré-commentaire, extraction De Lacy) nécessitent une clé API Anthropic quand l'outil est utilisé hors de Claude.ai.
+          </p>
+          <div style={{background:"#f0fdf4",border:"1px solid #86efac",borderRadius:6,padding:10,marginBottom:12,fontSize:10,color:"#15803d",lineHeight:1.5}}>
+            <strong>Comment obtenir votre clé :</strong><br/>
+            1. Allez sur <strong>console.anthropic.com</strong><br/>
+            2. Settings → API Keys → Create Key<br/>
+            3. Copiez la clé (commence par <code style={{background:"#d1fae5",padding:"0 3px",borderRadius:2}}>sk-ant-</code>)<br/>
+            4. La clé est stockée uniquement dans votre navigateur (localStorage), jamais envoyée ailleurs.
+          </div>
+          <input value={keyInput} onChange={e=>setKeyInput(e.target.value)}
+            placeholder="sk-ant-api03-..."
+            style={{width:"100%",border:"1px solid #e7e5e4",borderRadius:6,padding:"8px 10px",fontSize:12,fontFamily:"monospace",boxSizing:"border-box",marginBottom:8,outline:"none"}}/>
+          {apiKey&&<div style={{fontSize:9,color:"#16a34a",marginBottom:8}}>✓ Clé actuellement enregistrée : {apiKey.slice(0,12)}…{apiKey.slice(-4)}</div>}
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={saveApiKey}
+              style={{flex:1,background:"#059669",color:"white",border:"none",borderRadius:6,padding:"9px",cursor:"pointer",fontSize:12,fontWeight:"700"}}>
+              Enregistrer la clé
+            </button>
+            {apiKey&&<button onClick={()=>{localStorage.removeItem("anthr_key");setApiKey("");setShowKeySetup(false);}}
+              style={{padding:"9px 14px",background:"#fef2f2",color:"#b91c1c",border:"1px solid #fca5a5",borderRadius:6,cursor:"pointer",fontSize:11}}>
+              Supprimer
+            </button>}
+          </div>
+          <p style={{fontSize:9,color:"#a8a29e",marginTop:10,lineHeight:1.4}}>
+            Dans Claude.ai (artifact), aucune clé n'est nécessaire — l'authentification est automatique.
+            Cette configuration s'applique uniquement à l'usage standalone (Netlify, GitHub Pages, fichier local).
+          </p>
+        </div>
+      </div>
+    )}
+
+    <input ref={dlacyRef} type="file" accept=".pdf,application/pdf" style={{display:"none"}}
+          onChange={e=>{if(e.target.files[0])extractDeLacy(e.target.files[0]);e.target.value="";}}/>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+          <h2 style={{fontSize:14,fontWeight:"700"}}>⧉ Synopsis des traductions</h2>
+          <select value={synSec} onChange={e=>setSynSec(e.target.value)} style={{border:"1px solid #e7e5e4",borderRadius:5,padding:"4px 8px",fontSize:11}}>
+            {SECS.map(s=><option key={s.id} value={s.id}>{s.num} — {s.title}</option>)}
+          </select>
+        </div>
+        <div style={{border:"1px solid #93c5fd",borderRadius:8,background:"#eff6ff",padding:"10px 14px",marginBottom:14}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+            <div style={{flex:1}}>
+              <div style={{fontSize:11,fontWeight:"700",color:"#1d4ed8",marginBottom:2}}>📄 Importer la traduction De Lacy & Einarson 1959 (Loeb)</div>
+              <div style={{fontSize:9,color:"#3b82f6",lineHeight:1.4}}>
+                Uploadez le PDF ici · Claude extrait automatiquement les 10 sections et remplit tous les champs EN · Fonctionne avec le volume VII complet ou les pages 300-370
+              </div>
+            </div>
+            <button onClick={()=>dlacyRef.current&&dlacyRef.current.click()} disabled={dlacyLoad}
+              style={{background:dlacyLoad?"#d6d3d1":"#1d4ed8",color:"white",border:"none",borderRadius:6,padding:"8px 16px",cursor:dlacyLoad?"not-allowed":"pointer",fontSize:11,fontWeight:"700",flexShrink:0}}>
+              {dlacyLoad?"⏳ Extraction...":"📄 Charger le PDF De Lacy"}
+            </button>
+          </div>
+          {dlacyMsg&&(
+            <div style={{marginTop:8,fontSize:10,padding:"5px 8px",borderRadius:5,background:dlacyMsg.startsWith("✓")?"#d1fae5":dlacyMsg.startsWith("Erreur")?"#fef2f2":"#dbeafe",color:dlacyMsg.startsWith("✓")?"#065f46":dlacyMsg.startsWith("Erreur")?"#991b1b":"#1e40af"}}>
+              {dlacyMsg}
+            </div>
+          )}
+          <div style={{marginTop:6,fontSize:8,color:"#93c5fd"}}>
+            Limite : 8 Mo · Si le PDF est trop grand, extrayez les pages 300-370 avec Apercu (Mac) ou Adobe Reader avant d'uploader
+          </div>
+        </div>
+        {(()=>{
+          const sec=SECS.find(s=>s.id===synSec)||SECS[0];
+          const cols=[
+            {l:"Texte grec · Teubner 1929",v:sec.gr,lang:"gr",c:C.GD,bg:"#fafaf9",fw:"400"},
+            {l:"Hani 1980 (CUF) · FR",v:sec.fr,lang:"fr",c:C.BD,bg:C.BB,fw:"400"},
+            {l:"De Lacy & Einarson 1959 · EN",v:altTr[synSec+":en"]||"",ph:"Coller la traduction De Lacy & Einarson (Loeb, 1959) pour ce passage…",lang:"en",c:C.TD,bg:C.TB,fw:"400",editable:true},
+            {l:"Valgiglio 1964 · IT",v:altTr[synSec+":it"]||"",ph:"Coller la traduction Valgiglio (1964) pour ce passage…",lang:"it",c:"#f0abfc",bg:"#fdf4ff",fw:"400",editable:true},
+            {l:"D'Jeranian · FR (votre traduction)",v:tr[synSec]||"",ph:"Votre traduction (saisie dans l'onglet Texte)…",lang:"fr",c:C.AD,bg:C.AB,fw:"700",editable:false},
+          ];
+          return(
+            <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:8,alignItems:"start"}}>
+              {cols.map((col,i)=>(
+                <div key={i} style={{border:"1px solid "+col.c,borderRadius:7,overflow:"hidden"}}>
+                  <div style={{background:col.bg,padding:"5px 8px",borderBottom:"1px solid "+col.c,fontSize:8,fontWeight:"700",textTransform:"uppercase",letterSpacing:".05em",color:C.DK}}>{col.l}</div>
+                  {col.editable
+                    ? <textarea value={col.v} onChange={e=>setAt(synSec,col.lang,e.target.value)} placeholder={col.ph} rows={14}
+                        style={{width:"100%",border:"none",padding:"8px",fontSize:11,lineHeight:1.8,resize:"none",outline:"none",background:col.bg,fontFamily:"Georgia,serif",boxSizing:"border-box"}}/>
+                    : <div style={{padding:"8px",fontSize:11,lineHeight:1.8,fontFamily:"Georgia,serif",background:col.bg,minHeight:200,whiteSpace:"pre-wrap",fontWeight:col.fw}}>{col.v||<span style={{color:"#a8a29e",fontSize:9,fontStyle:"italic"}}>{col.ph||"Pas encore de traduction."}</span>}</div>
+                  }
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+        <div style={{marginTop:8,fontSize:9,color:"#a8a29e",textAlign:"right"}}>
+          Les traductions EN (De Lacy) et IT (Valgiglio) sont sauvegardees automatiquement dans l'onglet Texte.
+        </div>
+      </div>
+    </div>)}
+
+    {tab==="indexloc"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:880,margin:"0 auto"}}>
+        <h2 style={{fontSize:14,fontWeight:"700",marginBottom:4}}>📍 Index locorum</h2>
+        <p style={{fontSize:10,color:"#78716c",marginBottom:12}}>Sources platoniciennes et textes parallèles cites ou presupposes dans le Ps.-Plutarque De Fato</p>
+        {[...new Set(INDEX_LOC.map(e=>e.dial))].map(dial=>{
+          const items=INDEX_LOC.filter(e=>e.dial===dial);
+          return(
+            <div key={dial} style={{marginBottom:16}}>
+              <h3 style={{fontSize:11,fontWeight:"700",color:C.G,borderLeft:"3px solid "+C.A,paddingLeft:8,marginBottom:6}}>{dial}</h3>
+              {items.map((entry,i)=>(
+                <div key={i} style={{border:"1px solid #e7e5e4",borderRadius:7,padding:10,marginBottom:5,background:"white"}}>
+                  <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4,flexWrap:"wrap"}}>
+                    <span style={{fontFamily:"monospace",fontSize:10,fontWeight:"700",color:C.DK}}>{entry.ref}</span>
+                    {entry.secs.map(sid=>{
+                      const sn=(SECS.find(s=>s.id===sid)||{}).num||sid;
+                      return(<span key={sid} onClick={()=>nav(sid)} style={{fontSize:8,padding:"0 5px",background:C.AB,color:C.A,borderRadius:10,cursor:"pointer",border:"1px solid "+C.AD}}>{sn}</span>);
+                    })}
+                  </div>
+                  <div style={{fontFamily:"Georgia,serif",fontSize:11,color:"#44403c",fontStyle:"italic",marginBottom:3}}>{entry.gk}</div>
+                  <div style={{fontFamily:"Georgia,serif",fontSize:11,color:"#57534e",marginBottom:4}}>{entry.fr}</div>
+                  <div style={{fontSize:9,color:"#78716c",borderLeft:"2px solid "+C.AD,paddingLeft:6,lineHeight:1.4}}>{entry.note}</div>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>)}
+
+    {tab==="cal"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:800,margin:"0 auto"}}>
+        <h2 style={{fontSize:14,fontWeight:"700",marginBottom:4}}>📅 Calendrier editorial</h2>
+        <p style={{fontSize:10,color:"#78716c",marginBottom:12}}>Jalons du projet · Fondation Humboldt (automne 2026) · CNRS 2028</p>
+        <div style={{display:"flex",gap:5,marginBottom:14,flexWrap:"wrap"}}>
+          {["tous","urgent","en cours","a faire"].map(f=>(
+            <button key={f} onClick={()=>setCalFilt(f)}
+              style={{padding:"3px 10px",borderRadius:4,fontSize:10,border:"none",cursor:"pointer",background:calFilt===f?C.DK:"#f5f5f4",color:calFilt===f?"white":"#57534e"}}>
+              {f==="tous"?"Tous":f}
+            </button>
+          ))}
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:20}}>
+          {MILESTONES.filter(m=>calFilt==="tous"||m.status===calFilt).map(m=>{
+            const colors={urgent:{bg:C.RB,bc:C.RD,tc:C.R},"en cours":{bg:C.AB,bc:C.AD,tc:C.A},"a faire":{bg:"#f5f5f4",bc:"#d6d3d1",tc:C.G}};
+            const col=colors[m.status]||colors["a faire"];
+            return(
+              <div key={m.id} style={{border:"1px solid "+col.bc,borderRadius:7,padding:10,background:col.bg}}>
+                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:3}}>
+                  <span style={{fontFamily:"monospace",fontSize:10,fontWeight:"700",color:col.tc}}>{m.date}</span>
+                  <span style={{fontSize:12,fontWeight:"700",color:C.DK,flex:1}}>{m.label}</span>
+                  <span style={{fontSize:8,padding:"1px 6px",borderRadius:10,background:col.bc,color:col.tc,fontWeight:"700"}}>{m.status}</span>
+                </div>
+                {m.coauthor&&<div style={{fontSize:9,color:"#78716c",marginBottom:2}}>Co-auteur : {m.coauthor}</div>}
+                <div style={{fontSize:9,color:"#57534e",lineHeight:1.4}}>{m.note}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{border:"1px solid #e7e5e4",borderRadius:7,overflow:"hidden",marginBottom:12}}>
+          <div style={{background:C.GB,padding:"6px 12px",borderBottom:"1px solid #e7e5e4",fontSize:10,fontWeight:"700",color:C.G}}>Progression par section</div>
+          <div style={{padding:10,display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:6}}>
+            {SECS.map(s=>{
+              const sti=ST[st[s.id]||"todo"],hasTr=!!(tr[s.id]||"").trim();
+              const hasCo=!!((co[s.id]||{}).doctrinal||"").trim();
+              const pct=((hasTr?50:0)+(hasCo?50:0));
+              return(
+                <div key={s.id} onClick={()=>nav(s.id)} style={{cursor:"pointer",border:"1px solid "+(pct===100?"#86efac":pct>0?C.AD:"#e7e5e4"),borderRadius:6,padding:"6px 8px",background:pct===100?"#f0fdf4":pct>0?C.AB:"white"}}>
+                  <div style={{fontSize:9,fontWeight:"700",color:C.A}}>{s.num}</div>
+                  <div style={{height:3,background:"#e7e5e4",borderRadius:2,marginTop:3,marginBottom:2}}>
+                    <div style={{height:3,background:pct===100?"#16a34a":C.A,borderRadius:2,width:pct+"%"}}/>
+                  </div>
+                  <div style={{fontSize:7,color:"#78716c"}}>{pct}% {pct===100?"✓":""}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>)}
+
+        {tab==="lecture"&&(<div style={{flex:1,overflowY:"auto"}}>
+      <div style={{background:"white",borderBottom:"1px solid #e7e5e4",padding:"8px 20px",display:"flex",alignItems:"center",gap:10,flexShrink:0}}>
+        <span style={{fontWeight:"700",fontSize:12,color:C.DK}}>📜 Lecture continue</span>
+        <label style={{display:"flex",alignItems:"center",gap:4,fontSize:11,color:"#78716c",cursor:"pointer",marginLeft:8}}><input type="checkbox" checked={lecGr} onChange={e=>setLecGr(e.target.checked)}/> Afficher le grec</label>
+        <span style={{fontSize:10,color:"#a8a29e",marginLeft:"auto"}}>{trCnt}/{SECS.length} sections · {totWc} mots</span>
+        <button onClick={()=>window.print()} style={{background:C.G,color:"white",border:"none",borderRadius:5,padding:"4px 8px",cursor:"pointer",fontSize:10}}>🖨 Imprimer</button>
+      </div>
+      <div style={{maxWidth:760,margin:"0 auto",padding:"20px 24px"}}>
+        {trCnt===0&&<div style={{textAlign:"center",color:"#a8a29e",fontSize:12,padding:40}}>Aucune traduction saisie pour l'instant.</div>}
+        {SECS.map(s=>{const t=(tr[s.id]||"").trim();if(!t)return null;return(<div key={s.id} style={{marginBottom:"3em"}}>
+          <div style={{borderBottom:"1px solid #e7e5e4",marginBottom:"1em",paddingBottom:"0.4em"}}><span style={{fontFamily:"monospace",fontSize:10,color:"#a8a29e",marginRight:8}}>{s.ref}</span><strong style={{fontSize:14,color:C.DK}}>{s.num} — {s.title}</strong></div>
+          {lecGr&&<div className="gr" style={{fontSize:12,lineHeight:1.9,color:"#555",marginBottom:"1em",paddingLeft:"1.5em",borderLeft:"3px solid #e7e5e4",whiteSpace:"pre-wrap"}}>{s.gr}</div>}
+          <div className="gr" style={{fontSize:14,lineHeight:1.95,color:C.DK,whiteSpace:"pre-wrap"}}>{t}</div>
+        </div>);})}
+      </div>
+    </div>)}
+
+    {tab==="bord"&&(<div style={{flex:1,overflowY:"auto",padding:14}}>
+      <div style={{maxWidth:880,margin:"0 auto"}}>
+        <h2 style={{fontSize:14,fontWeight:"700",marginBottom:12}}>📊 Tableau de bord</h2>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:8,marginBottom:16}}>
+          {[{l:"Sections traduites",v:trCnt,t:SECS.length,c:C.AD,bg:C.AB,tc:C.A},{l:"Sections terminées",v:dnCnt,t:SECS.length,c:"#86efac",bg:"#f0fdf4",tc:"#15803d"},{l:"Glossaire défini",v:glDone,t:GT.length,c:C.PD,bg:C.PB,tc:C.P},{l:"Mots traduits",v:totWc,t:null,c:C.BD,bg:C.BB,tc:C.BL},{l:"Points ouverts",v:openN,t:null,c:C.RD,bg:C.RB,tc:C.R}].map(item=>(
+            <div key={item.l} style={{border:"2px solid "+item.c,borderRadius:7,background:item.bg,padding:10}}>
+              <div style={{fontSize:22,fontWeight:"700",color:item.tc}}>{item.v}</div>
+              <div style={{fontSize:9,color:"#78716c",marginTop:2}}>{item.l}</div>
+              {item.t&&<div style={{height:3,background:"#e7e5e4",borderRadius:2,marginTop:5}}><div style={{height:3,background:item.c,borderRadius:2,width:(item.v/item.t*100)+"%"}}/></div>}
+            </div>
+          ))}
+        </div>
+        <div style={{border:"1px solid #e7e5e4",borderRadius:7,overflow:"hidden"}}>
+          <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr 1fr 1fr",gap:7,padding:"5px 12px",background:C.GB,borderBottom:"1px solid #e7e5e4"}}>{["Section","Statut","Mots","Comm.","Prob."].map(h=><div key={h} style={{fontSize:9,fontWeight:"700",color:"#78716c",textTransform:"uppercase"}}>{h}</div>)}</div>
+          {SECS.map(s=>{const sti=ST[st[s.id]||"todo"],wcN=wc(tr[s.id]),c=co[s.id]||{},hasC=((c.doctrinal||"")+(c.textuel||"")).trim().length>0,pN=probs.filter(p=>p.secId===s.id&&p.status==="ouvert").length;
+            return(<div key={s.id} onClick={()=>nav(s.id)} style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr 1fr 1fr",gap:7,padding:"5px 12px",borderBottom:"1px solid #f5f5f4",cursor:"pointer",alignItems:"center",background:secId===s.id?C.AB:"white"}}>
+              <div style={{fontSize:10}}><span style={{fontWeight:"700",color:C.A,marginRight:4}}>{s.num}</span><span style={{color:C.DK}}>{s.title}</span></div>
+              <span style={{fontSize:8,padding:"1px 4px",borderRadius:3,background:sti.bg,color:sti.tc,border:"1px solid "+sti.bc}}>{sti.l}</span>
+              <span style={{fontFamily:"monospace",fontSize:10,color:wcN>0?C.A:"#d6d3d1"}}>{wcN>0?wcN:"—"}</span>
+              <span style={{fontSize:11,color:hasC?C.BL:"#d6d3d1"}}>{hasC?"✓":"—"}</span>
+              <span style={{fontSize:10,color:pN>0?C.R:"#d6d3d1",fontWeight:pN>0?"700":"400"}}>{pN>0?pN+"⚠":"—"}</span>
+            </div>);
+          })}
+        </div>
+      </div>
+    </div>)}
+  </div>);
+}
+
+function buildWord(tr,gl,intro){
+  const date=new Date().toLocaleDateString("fr-FR",{year:"numeric",month:"long",day:"numeric"});
+  const glList=GT.filter(t=>gl[t.id]&&gl[t.id].chosen);
+  let n=0,body="";
+  SECS.forEach(sec=>{const t=(tr[sec.id]||"").trim();if(!t)return;n++;
+    body+="<div style='margin-bottom:2em;padding-bottom:1em;border-bottom:1px solid #eee'><h3 style='font-size:13pt;margin-top:2em'>"+esc(sec.num)+" — "+esc(sec.title)+"</h3>";
+    body+="<p style='color:#666;font-size:10pt;font-style:italic'>"+esc(sec.ref)+"</p>";
+    body+="<p style='font-size:9pt;font-weight:bold;color:#555;margin-top:1em'>Texte grec (Teubner 1929) :</p>";
+    body+="<pre style='font-family:serif;white-space:pre-wrap;border-left:3px solid #999;padding-left:1em;color:#222'>"+esc(sec.gr)+"</pre>";
+    body+="<p style='font-size:9pt;font-weight:bold;color:#8B6000'>Traduction (O. D'Jeranian) :</p>";
+    body+="<div style='border-left:3px solid #c8a000;padding:.7em 1em;background:#fffdf0'>"+esc(t).replace(/\n/g,"<br>")+"</div></div>";
+  });
+  if(glList.length>0){body+="<hr style='border:0;border-top:1pt solid #aaa;margin:3em 0'><h2>Glossaire</h2><table style='border-collapse:collapse;width:100%;font-size:10pt'><thead><tr>";
+    ["Terme grec","Translitt.","Traduction retenue","Notes"].forEach(h=>body+="<th style='border:1px solid #999;padding:5px;background:#eee'>"+h+"</th>");
+    body+="</tr></thead><tbody>";
+    glList.forEach(t=>{const g=gl[t.id];body+="<tr><td style='border:1px solid #ccc;padding:5px;font-family:serif'>"+esc(t.gk)+"</td><td style='border:1px solid #ccc;padding:5px'>"+esc(t.tr)+"</td><td style='border:1px solid #ccc;padding:5px'><strong>"+esc(g.chosen)+"</strong></td><td style='border:1px solid #ccc;padding:5px'>"+esc(g.notes||t.note||"")+"</td></tr>";});
+    body+="</tbody></table>";}
+  dlFile("<!DOCTYPE html><html><head><meta charset='utf-8'><style>body{font-family:serif;font-size:12pt;margin:2.5cm;line-height:1.6}</style></head><body><h1 style='text-align:center'>Ps.-Plutarque · Du Destin</h1><p style='text-align:center'>Traduction française par Olivier D'Jeranian</p><p style='text-align:center;color:#777;font-style:italic'>Version de travail — "+date+" · "+n+"/"+SECS.length+" sections</p><hr style='border:0;border-top:1pt solid #aaa;margin:2em 0'>"+body+"</body></html>","DJeranian_Ps-Plutarque_travail_"+new Date().toISOString().slice(0,10)+".doc");
+}
+
+function buildAcad(tr,co,gl,intro){
+  const date=new Date().toLocaleDateString("fr-FR",{year:"numeric",month:"long",day:"numeric"});
+  let n=0,body="";
+  const hasIntro=INTRO_SECS.some(i=>(intro[i.id]||"").trim());
+  if(hasIntro){body+="<h2 style='font-size:14pt;border-bottom:1pt solid #000'>Introduction</h2>";
+    INTRO_SECS.forEach(is=>{const v=(intro[is.id]||"").trim();if(!v)return;body+="<h3 style='font-size:12pt'>"+esc(is.label)+"</h3><p style='font-size:11pt;line-height:1.6'>"+esc(v).replace(/\n/g,"<br>")+"</p>";});
+    body+="<hr style='border:0;border-top:2pt solid #000;margin:2.5em 0'>";}
+  SECS.forEach(sec=>{const t=(tr[sec.id]||"").trim(),c=co[sec.id]||{};
+    if(!t&&!(c.doctrinal||"").trim()&&!(c.textuel||"").trim())return;n++;
+    body+="<div style='page-break-inside:avoid;margin-top:2.5em'><h3 style='font-size:13pt;border-bottom:1pt solid #666'>"+esc(sec.num)+" — "+esc(sec.title)+"</h3><p style='font-style:italic;color:#555;font-size:10pt'>Stephanus "+esc(sec.ref)+"</p>";
+    if(t){body+="<table style='width:100%;border-collapse:collapse;margin-bottom:1em'><thead><tr><td style='width:50%;font-size:9pt;font-weight:bold;text-transform:uppercase;padding:0 10px 5px 0;border-bottom:1pt solid #ccc'>Texte grec</td><td style='width:50%;font-size:9pt;font-weight:bold;text-transform:uppercase;color:#7a5000;padding:0 0 5px 10px;border-bottom:1pt solid #ccc'>Traduction (O. D'Jeranian)</td></tr></thead><tbody><tr>";
+      const grLines=sec.gr.split("\n");let grHtml="";
+      grLines.forEach((line,idx)=>{const ln=idx+1,lbl=ln%5===0?"<span style='font-size:8pt;color:#999;margin-right:6px'>"+ln+"</span>":"<span style='font-size:8pt;color:transparent;margin-right:6px'>·</span>";grHtml+=(idx>0?"<br>":"")+lbl+esc(line);});
+      body+="<td style='vertical-align:top;padding:8px 10px 8px 0;font-family:serif;font-size:11.5pt;line-height:1.85;border-right:1pt solid #ddd'>"+grHtml+"</td><td style='vertical-align:top;padding:8px 0 8px 10px;font-size:11.5pt;line-height:1.85'>"+esc(t).replace(/\n/g,"<br>")+"</td></tr></tbody></table>";}
+    if(sec.app&&sec.app.length>0){body+="<div style='border-top:1pt solid #ccc;padding-top:5px;font-size:9pt'><strong>Apparatus :</strong> "+sec.app.map(a=>"<span style='font-family:monospace'>"+esc(a.w)+"</span> "+esc(a.n)).join(" · ")+"</div>";}
+    if((c.textuel||"").trim())body+="<p style='font-size:9pt;font-weight:bold;color:#555;margin:8px 0 3px'>Notes textuelles :</p><p style='font-size:10.5pt;line-height:1.5'>"+esc(c.textuel).replace(/\n/g,"<br>")+"</p>";
+    if((c.doctrinal||"").trim())body+="<p style='font-size:9pt;font-weight:bold;color:#555;margin:8px 0 3px'>Commentaire :</p><p style='font-size:10.5pt;line-height:1.5'>"+esc(c.doctrinal).replace(/\n/g,"<br>")+"</p>";
+    body+="</div>";});
+  const glList=GT.filter(t=>gl[t.id]&&gl[t.id].chosen);
+  if(glList.length>0){body+="<div style='page-break-before:always'><h2 style='font-size:14pt;border-bottom:1pt solid #000'>Appendice — Glossaire</h2><table style='border-collapse:collapse;width:100%;font-size:10.5pt'><thead><tr>";
+    ["Terme grec","Translitt.","Traduction retenue","Notes"].forEach(h=>body+="<th style='border:1pt solid #999;padding:5px 8px;background:#eee;text-align:left'>"+h+"</th>");
+    body+="</tr></thead><tbody>";
+    glList.forEach(t=>{const g=gl[t.id];body+="<tr><td style='border:1pt solid #ccc;padding:5px 8px;font-family:serif'>"+esc(t.gk)+"</td><td style='border:1pt solid #ccc;padding:5px 8px'>"+esc(t.tr)+"</td><td style='border:1pt solid #ccc;padding:5px 8px;font-weight:bold'>"+esc(g.chosen)+"</td><td style='border:1pt solid #ccc;padding:5px 8px'>"+esc(g.notes||t.note||"")+"</td></tr>";});
+    body+="</tbody></table></div>";}
+  dlFile("<!DOCTYPE html><html><head><meta charset='utf-8'><style>body{font-family:'Palatino Linotype',Palatino,Georgia,serif;font-size:12pt;margin:2.5cm;line-height:1.65}</style></head><body><h1 style='text-align:center;font-variant:small-caps'>Ps.-Plutarque</h1><h1 style='font-size:15pt;text-align:center'>Du Destin (Peri Heimarmenes)</h1><p style='text-align:center;font-size:11pt'>Moralia 568A–574F</p><p style='text-align:center;font-size:11pt'>Traduction française annotée par Olivier D'Jeranian</p><p style='text-align:center;color:#555;font-style:italic'>Texte grec : éd. Teubner (W.R. Paton, 1929) · "+date+" · "+n+"/"+SECS.length+" sections</p><hr style='border:0;border-top:2pt solid #000;margin:2.5em 0'>"+body+"</body></html>","DJeranian_Ps-Plutarque_ACADEMIQUE_"+new Date().toISOString().slice(0,10)+".doc");
+}
+
+const root=ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>
